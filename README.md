@@ -6,6 +6,7 @@
 
 [![Latest stable release](https://img.shields.io/github/v/release/xad0/Plane-crazy-multitool?label=latest%20stable%20release)](https://github.com/xad0/Plane-crazy-multitool/releases/latest)
 [![GitHub release downloads](https://img.shields.io/github/downloads/xad0/Plane-crazy-multitool/total?label=downloads)](https://github.com/xad0/Plane-crazy-multitool/releases)
+[![License: PolyForm Perimeter 1.0.1](https://img.shields.io/badge/License-PolyForm_Perimeter_1.0.1-blue)](https://polyformproject.org/licenses/perimeter/1.0.1)
 
 [**Open the web app**](https://xad0.github.io/Plane-crazy-multitool/) · [**Download for desktop**](https://github.com/xad0/Plane-crazy-multitool/releases/latest) · [Source code](https://github.com/xad0/Plane-crazy-multitool)
 
@@ -134,6 +135,14 @@ To check for an update, open **Updates**, choose **Check for updates**, then cho
 ## Appearance
 
 The terminal app includes **Catppuccin Mocha, Nord, Gruvbox and Solid** themes, plus configurable accent colors and layout options. The web app saves its settings in your browser.
+
+## License
+
+PC Multitool is **source-available** under the [PolyForm Perimeter License 1.0.1](https://polyformproject.org/licenses/perimeter/1.0.1).
+
+You may view, use, modify and redistribute the software, subject to the licence terms. The key restriction is that you may not provide a product that competes with PC Multitool. Competition is defined in the licence and can include products that offer substitute functionality through a different platform, programming language, interface or distribution method.
+
+PolyForm Perimeter is **not an OSI-approved open-source licence**. The complete legal terms are in [LICENSE](./LICENSE).
 
 ## Links
 
