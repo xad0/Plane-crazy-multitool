@@ -1,100 +1,108 @@
 <div align="center">
 
-# PC Multitool Desktop
+# PC Multitool
 
-**Engineering calculators for Plane Crazy, in a native desktop app.**
+**Engineering calculators and tuning tools for [Plane Crazy](https://www.roblox.com/games/166986752/Plane-Crazy).**
 
-Gears, cranks, wheels, pistons and gearboxes, with a dyno graph and 3D pictures of what you are working out.<br>
-Linux and Windows. No browser, no installer.
+Use the native desktop app, the original terminal interface, or the web app.
 
-[![License: PolyForm Perimeter 1.0.1](https://img.shields.io/badge/License-PolyForm_Perimeter_1.0.1-blue)](LICENSE)
+[![Latest release](https://img.shields.io/github/v/release/xad0/Plane-crazy-multitool?label=latest%20release)](https://github.com/xad0/Plane-crazy-multitool/releases/latest)
+[![Total downloads](https://img.shields.io/github/downloads/xad0/Plane-crazy-multitool/total)](https://github.com/xad0/Plane-crazy-multitool/releases)
+[![License](https://img.shields.io/badge/License-PolyForm_Perimeter_1.0.1-blue)](LICENSE)
 
-[**Download**](https://github.com/xad0/Plane-crazy-multitool/releases) · [Tools](#tools) · [Using it](#using-it) · [Build from source](#build-from-source) · [Web app](https://xad0.github.io/Plane-crazy-multitool/) · [Legacy terminal version](legacy/README.md)
+[**Desktop downloads**](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0) · [**Web app**](https://xad0.github.io/Plane-crazy-multitool/) · [**Terminal version**](legacy/README.md)
 
-<img src="docs/images/home.png" alt="Home screen with crank, wheel, gear train and piston tiles, each with a 3D picture" width="90%">
-
-<em>Your own home screen of tools</em>
+<img src="docs/images/home.png" alt="PC Multitool desktop home screen with calculator tiles and 3D models" width="90%">
 
 </div>
 
-## Highlights
+PC Multitool has three editions. They share the same purpose, but have separate interfaces and release tracks.
 
-- **See it in 3D.** Turn any model, or **Lock** it to hold that exact position.
-- **Arrange it your way.** Drag tiles to any side of each other, and drag the borders to resize them. Save arrangements under names and switch between them.
-- **Tune with the dyno.** Compare runs, paste from a spreadsheet, export PNG.
-- **Copy and pin results** with a click.
+## Choose an edition
+
+| Edition | Platforms | Best for | Get it |
+|---|---|---|---|
+| **Desktop (v4.x)** | Linux x86-64, Windows x86-64 | Main native app, graphical tools, 3D previews and dyno | [v4.0.0 downloads](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0) |
+| **Terminal (v3.x)** | Linux, Windows, macOS | Keyboard-driven terminal interface | [v3.0.0 downloads](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v3.0.0) · [Guide](legacy/README.md) |
+| **Web** | Any modern browser | Quick calculations without installing anything | [Open the web app](https://xad0.github.io/Plane-crazy-multitool/) |
+
+The desktop app is the main edition going forward. The terminal app remains available as the v3.x legacy edition; it is not replaced by the desktop download. The web app is hosted separately and does not need a release download.
+
+## Desktop app
+
+The Rust + Slint desktop app includes:
+
+- **Gear and gear train** calculators, with geometry, ratios and output speed.
+- **Crank and wheel** calculators.
+- **Piston** length calculator.
+- **Dyno** graphs with run comparison, spreadsheet paste, table copy and PNG export.
+- **Reverse** gear-combination search for a target ratio.
+- **3D previews**, draggable home-screen tiles, saved layouts and builds.
+- Themes, per-tool settings, quick search, pinned results and keyboard shortcuts.
 
 <p align="center">
-  <img src="docs/images/gear.png" alt="Gear tool with reference chart, tooth drawing and calculator" width="49%">
-  <img src="docs/images/crank.png" alt="Crank tool with a 3D inline six engine" width="49%">
+  <img src="docs/images/gear.png" alt="Desktop gear calculator with reference chart and tooth drawing" width="49%">
+  <img src="docs/images/crank.png" alt="Desktop crank calculator with a 3D engine preview" width="49%">
 </p>
 
 <p align="center">
-  <img src="docs/images/dyno.png" alt="Dyno graph of BHP against RPM with its measurements" width="90%">
+  <img src="docs/images/dyno.png" alt="Desktop dyno graph with measurements" width="90%">
   <br>
-  <em>The dyno graph and its measurements</em>
+  <em>Dyno measurements and graph</em>
 </p>
 
-## Download
+### Desktop installation
 
-Get the archive for your system from the [releases page](https://github.com/xad0/Plane-crazy-multitool/releases), unpack it and run `pc-multitool-desktop`.
+**Linux (x86-64):** download the `linux-x86_64.tar.gz` archive from the [v4.0.0 release](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0), extract it, then run:
 
-On Windows the program is not signed, so you may see a warning: choose **More info > Run anyway**.
+```sh
+./pc-multitool-desktop
+```
 
-## Tools
+**Windows (x86-64):** download and extract the `windows-x86_64.zip` archive, then run `pc-multitool-desktop.exe`. The executable is not code-signed, so Windows SmartScreen may show a warning.
 
-| Tool | What it works out |
-|---|---|
-| Gear | Angles, offset, value and compressors for a tooth count, with a reference chart and tooth drawing |
-| Crank | Phase angles for inline, V and boxer engines |
-| Wheel | Offset and value for a wheel of a given number of modules |
-| Dyno | BHP and torque curves and peaks from your measurements |
-| Piston | Piston length from crank distance, piston count and value |
-| Gear train | Overall ratio, output speed and direction |
-| Reverse | Three-gear combinations that reach the ratio you want |
+There is currently no v4 desktop build for macOS. Use the terminal edition or the web app on macOS.
 
-## Using it
+## Terminal edition
 
-- **Home:** pick tools under **Edit home**. Drag a tile by its title (or Alt + drag) to the left, right, top or bottom of another, onto its middle to swap, or to the screen edge to span that side.
-- **Sizes:** drag the border between two tiles. In an arranged Home, a newly opened tool takes half of the largest tile. **Back to the automatic arrangement** in Settings undoes your layout.
-- **Copy:** click any value. **Pin last** keeps it at the bottom until you close the app.
-- **Quick search:** `gear 24`, `train 12 36`, `ratio 1.5`, `dyno`.
-- **Dyno:** paste rows from a spreadsheet, keep a run to compare against, copy the table or save the graph as a PNG.
-- **Layouts:** under **Edit home**, save the open tools and their places under a name, and click the name to switch back.
-- **Builds:** save the current inputs under a name and load or compare them later. **Pin** a build to load it from the sidebar.
-- **3D pictures:** hover to enlarge, scroll to zoom, drag to turn, double-click to reset. **Lock** holds a model exactly as it is, also after a restart. A locked picture stays enlarged; each tool's Settings page can make it zoom out instead.
-- **Settings:** pages for the app (theme, accent, window) and one for every tool (its colour, picture, graph or suggestion options).
+The original Go terminal interface is kept under `legacy/` and its v3 release builds remain available. It includes the keyboard-driven calculator workflow, themes and configurable appearance.
 
-| Keys | Action |
-|---|---|
-| Ctrl+1 … Ctrl+7 | Open a tool |
-| Ctrl+H or Esc | Home |
-| Ctrl+E | Edit home |
-| Ctrl+T, Ctrl+B, Ctrl+, | Tools, Builds, Settings |
-| Ctrl+K | Quick search |
-| Ctrl+M | Mini mode |
-| Ctrl+L | Lock or unlock the picture (on Home, the one under the mouse) |
-| ↑ ↓ in a number box | One step up or down |
+- Download the platform package from the [v3.0.0 release](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v3.0.0).
+- Read the [terminal edition guide](legacy/README.md) for installation, updates and controls.
 
-Settings and saved builds are kept in `%APPDATA%\pc-multitool-desktop` on Windows and `~/.config/pc-multitool-desktop` on Linux.
+Do not use the v4 desktop release for the terminal app; they are separate programs.
+
+## Web app
+
+The browser edition is hosted on GitHub Pages:
+
+**[Open PC Multitool Web](https://xad0.github.io/Plane-crazy-multitool/)**
+
+No installation is required. Its interface and available tools are not necessarily identical to the desktop or terminal editions.
 
 ## Build from source
 
-You need Rust 1.92 or newer:
+The repository keeps the editions separate:
 
-```sh
-cd desktop
-cargo run --release
+- `desktop/` — Rust + Slint desktop app. Requires Rust 1.92 or newer. From that directory, run `cargo run --release`.
+- `legacy/` — Go terminal app. See [legacy/README.md](legacy/README.md) for its build instructions.
+- `web/` — browser app and GitHub Pages source.
+
+## Repository layout
+
+```text
+.
+├── desktop/     # Rust desktop app
+├── legacy/      # Original Go terminal app (v3.x)
+├── web/         # Browser app
+├── docs/        # Screenshots and documentation
+└── .github/     # CI, Pages and release workflows
 ```
-
-More for developers in [desktop/README.md](desktop/README.md).
 
 ## License
 
-PC Multitool Desktop is **source-available** under the [PolyForm Perimeter License 1.0.1](https://polyformproject.org/licenses/perimeter/1.0.1).
+PC Multitool is **source-available** under the [PolyForm Perimeter License 1.0.1](https://polyformproject.org/licenses/perimeter/1.0.1). You may view, use, modify and redistribute the software subject to the licence terms. The key restriction is that you may not provide a product that competes with PC Multitool.
 
-You may view, use, modify and redistribute the software, subject to the licence terms. The key restriction is that you may not provide a product that competes with PC Multitool. Competition is defined in the licence and can include products that offer substitute functionality through a different platform, programming language, interface or distribution method.
+PolyForm Perimeter is **not an OSI-approved open-source licence**. See [LICENSE](LICENSE) for the complete terms.
 
-PolyForm Perimeter is **not an OSI-approved open-source licence**. The complete legal terms are in [LICENSE](LICENSE).
-
-Made with [Slint](https://slint.dev). The app includes the [JetBrains Mono Nerd Font](desktop/ui/fonts/LICENSE). Notices for third-party software come with each download.
+The desktop app uses [Slint](https://slint.dev) and includes the JetBrains Mono Nerd Font. Third-party notices are included with the desktop downloads.
