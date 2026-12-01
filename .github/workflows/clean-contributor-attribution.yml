@@ -1,0 +1,111 @@
+name: Clean contributor attribution
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: 'Type REWRITE-MAIN-HISTORY to confirm the backup and history rewrite'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: contributor-history-cleanup
+  cancel-in-progress: false
+
+jobs:
+  rewrite:
+    if: github.ref == 'refs/heads/main' && inputs.confirmation == 'REWRITE-MAIN-HISTORY'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out complete history
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          fetch-tags: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Validate target commits and record current refs
+        id: refs
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main --tags
+          MAIN_SHA="$(git rev-parse refs/remotes/origin/main)"
+          TAG_SHA="$(git rev-parse refs/tags/v4.0.0)"
+          git merge-base --is-ancestor ed9d36dddfd947a6713708977219d55a2faaf790 "$MAIN_SHA"
+          git merge-base --is-ancestor 6c2fd358223eafb2b53c46a3111be7223162f845 "$MAIN_SHA"
+          for sha in ed9d36dddfd947a6713708977219d55a2faaf790 6c2fd358223eafb2b53c46a3111be7223162f845; do
+            test "$(git show -s --format=%an "$sha")" = "claude"
+            test "$(git show -s --format=%cn "$sha")" = "claude"
+          done
+          echo "main_sha=$MAIN_SHA" >> "$GITHUB_OUTPUT"
+          echo "tag_sha=$TAG_SHA" >> "$GITHUB_OUTPUT"
+          echo "backup_branch=backup/pre-contributor-cleanup-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+          echo "backup_tag=backup-v4.0.0-pre-contributor-cleanup-${GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+
+      - name: Create remote backups before changing history
+        env:
+          BACKUP_BRANCH: ${{ steps.refs.outputs.backup_branch }}
+          BACKUP_TAG: ${{ steps.refs.outputs.backup_tag }}
+        run: |
+          set -euo pipefail
+          git branch "$BACKUP_BRANCH" "${{ steps.refs.outputs.main_sha }}"
+          git tag "$BACKUP_TAG" refs/tags/v4.0.0
+          git push origin "refs/heads/$BACKUP_BRANCH:refs/heads/$BACKUP_BRANCH"
+          git push origin "refs/tags/$BACKUP_TAG:refs/tags/$BACKUP_TAG"
+
+      - name: Install git-filter-repo
+        run: sudo apt-get update && sudo apt-get install -y git-filter-repo
+
+      - name: Rewrite only the two targeted commit identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          git filter-repo --force --refs main refs/tags/v4.0.0 --commit-callback '
+          targets = {
+              b"ed9d36dddfd947a6713708977219d55a2faaf790",
+              b"6c2fd358223eafb2b53c46a3111be7223162f845",
+          }
+          if commit.original_id in targets:
+              commit.author_name = b"PC Multitool"
+              commit.author_email = b"noreply@pc-multitool.invalid"
+              commit.committer_name = b"PC Multitool"
+              commit.committer_email = b"noreply@pc-multitool.invalid"
+          '
+
+      - name: Verify rewritten commits and unchanged release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          for subject in \
+            "Keep the terminal updater on v3 releases" \
+            "Make the Rust desktop app the main app, keep the terminal app as legacy"; do
+            match="$(git log refs/heads/main --format='%H%x09%s' --fixed-strings --grep="$subject" | head -n1)"
+            test -n "$match"
+            rewritten_sha="${match%%$'\t'*}"
+            test "$(git show -s --format=%an "$rewritten_sha")" = "PC Multitool"
+            test "$(git show -s --format=%cn "$rewritten_sha")" = "PC Multitool"
+            test "$(git show -s --format=%ae "$rewritten_sha")" = "noreply@pc-multitool.invalid"
+            test "$(git show -s --format=%ce "$rewritten_sha")" = "noreply@pc-multitool.invalid"
+          done
+          git merge-base --is-ancestor refs/tags/v4.0.0 refs/heads/main
+
+      - name: Push rewritten main and v4.0.0 with lease protection
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ORIGINAL_MAIN: ${{ steps.refs.outputs.main_sha }}
+          ORIGINAL_TAG: ${{ steps.refs.outputs.tag_sha }}
+        run: |
+          set -euo pipefail
+          git remote remove origin
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git push \
+            --force-with-lease="refs/heads/main:$ORIGINAL_MAIN" \
+            --force-with-lease="refs/tags/v4.0.0:$ORIGINAL_TAG" \
+            origin \
+            refs/heads/main:refs/heads/main \
+            refs/tags/v4.0.0:refs/tags/v4.0.0
