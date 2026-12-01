@@ -16,3 +16,4 @@ jobs:
         with:
           go-version: stable
       - run: go test -count=1 . ./cmd/...
+        working-directory: legacy

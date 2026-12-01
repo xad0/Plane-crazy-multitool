@@ -1,0 +1,151 @@
+import "fonts/JetBrainsMonoNerdFont-Bold.ttf";
+import { Theme } from "theme.slint";
+import { Store } from "store.slint";
+import { Label, Button, Input, Appear } from "widgets.slint";
+import { Picker, Workspace, Builds, ToolsMenu } from "screens.slint";
+import { Settings } from "settings.slint";
+import { Tile } from "tools.slint";
+import { Sidebar } from "sidebar.slint";
+
+export { Theme } from "theme.slint";
+export { Store, ResultRow, ReferenceRow, DynoInput, PinnedValue, Tick, Pose, Border, Favourite } from "store.slint";
+
+export component AppWindow inherits Window {
+    title: "PC Multitool";
+    preferred-width: 1100px;
+    preferred-height: 720px;
+    min-width: Store.mini ? 280px : 360px;
+    min-height: Store.mini ? 300px : 420px;
+    always-on-top: Store.mini && Store.mini-on-top;
+    background: Theme.bg;
+    default-font-family: "JetBrainsMono Nerd Font";
+    default-font-size: 13px;
+    default-font-weight: 700;
+    // The search box lives inside the full layout, so it is asked by a counter.
+    property <int> search-wanted;
+    public function focus-search() {
+        self.search-wanted += 1;
+    }
+
+    if Store.mini: VerticalLayout {
+        padding: 6px;
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 4px;
+            Button {
+                text: "◀";
+                clicked => { Store.mini-tool = mod(Store.mini-tool + Store.names.length - 1, Store.names.length); }
+            }
+            Button {
+                text: "▶";
+                clicked => { Store.mini-tool = mod(Store.mini-tool + 1, Store.names.length); }
+            }
+            Button {
+                text: "Full app";
+                clicked => { Store.set-mini(false); }
+            }
+        }
+        for id in [Store.mini-tool]: Tile {
+            tool: id;
+            bare: true;
+            vertical-stretch: 1;
+        }
+        Label {
+            height: 18px;
+            text: Store.status;
+            overflow: elide;
+        }
+    }
+
+    if !Store.mini: HorizontalLayout {
+        Sidebar { cramped: root.width < 640px; }
+        VerticalLayout {
+            horizontal-stretch: 1;
+        HorizontalLayout {
+            padding: 6px;
+            padding-left: 8px;
+            padding-right: 8px;
+            search := Input {
+                property <int> wanted: root.search-wanted;
+                changed wanted => { self.focus(); }
+                placeholder: "Quick search (Ctrl+K): gear 24, train 12 36, ratio 1.5, dyno";
+                name: "Quick search";
+                accepted(text) => {
+                    Store.search(text);
+                    self.value = "";
+                }
+            }
+        }
+        // Pinned values stay visible. Click to copy.
+        if Store.pins.length > 0: Rectangle {
+            height: 40px;
+            Flickable {
+                x: 8px;
+                y: 4px;
+                width: parent.width - 16px;
+                height: 32px;
+                content-width: max(self.width, Store.pins.length * 232px);
+                for pin[index] in Store.pins: Rectangle {
+                    x: index * 232px;
+                    width: 226px;
+                    height: 32px;
+                    Button {
+                        x: 0px;
+                        width: 192px;
+                        height: 32px;
+                        text: pin.label + ": " + pin.value;
+                        clicked => { Store.copy(pin.value, pin.label); }
+                    }
+                    Button {
+                        x: 194px;
+                        width: 32px;
+                        height: 32px;
+                        text: "×";
+                        clicked => { Store.unpin(index); }
+                    }
+                }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.border; }
+        Rectangle {
+            vertical-stretch: 1;
+            if Store.screen == 0 && (Store.editing || Store.tiles.length == 0): Appear { Picker { } }
+            if Store.screen == 0 && !Store.editing && Store.tiles.length > 0: Workspace { }
+            if Store.screen == 1: Rectangle {
+                for id in [Store.solo]: Appear {
+                    Tile {
+                        tool: id;
+                        bare: true;
+                        x: 0px;
+                        y: 0px;
+                        width: parent.width;
+                        height: parent.height;
+                    }
+                }
+            }
+            if Store.screen == 4: Appear { ToolsMenu { } }
+            if Store.screen == 2: Appear { Settings { } }
+            if Store.screen == 3: Appear { Builds { } }
+        }
+        Rectangle {
+            height: 34px;
+            background: Theme.surface;
+            Label {
+                x: 12px;
+                width: parent.width - 100px;
+                height: parent.height;
+                text: Store.status;
+                overflow: elide;
+            }
+            Button {
+                x: parent.width - 80px;
+                y: 1px;
+                width: 76px;
+                height: 26px;
+                text: "Pin last";
+                clicked => { Store.pin-last(); }
+            }
+        }
+    }
+    }
+}

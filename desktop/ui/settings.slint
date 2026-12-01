@@ -1,0 +1,353 @@
+// Settings, in pages: the app's own first, then one for every tool.
+import { Theme } from "theme.slint";
+import { Store } from "store.slint";
+import { AboutSlint } from "std-widgets.slint";
+import { Label, Button, Field, Toggle, Confirm } from "widgets.slint";
+
+component Heading inherits Text {
+    color: Theme.text;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+// Fades a page in. Unlike Appear it keeps the page's height, so Settings can scroll.
+component Reveal inherits Rectangle {
+    property <bool> ready: !Theme.motion;
+    opacity: self.ready ? 1 : 0;
+    animate opacity { duration: Theme.slow; easing: ease-out; }
+    VerticalLayout { @children }
+    Timer {
+        interval: 30ms;
+        running: !root.ready;
+        triggered => { root.ready = true; }
+    }
+}
+
+component Page inherits VerticalLayout {
+    spacing: 8px;
+    alignment: start;
+}
+
+// One of several values.
+component Choice inherits VerticalLayout {
+    in property <string> label;
+    in property <[string]> names;
+    in property <int> current;
+    callback picked(int);
+    spacing: 4px;
+    Label { text: root.label; wrap: word-wrap; }
+    HorizontalLayout {
+        spacing: 6px;
+        for name[index] in root.names: Button {
+            solid: true;
+            text: name;
+            selected: root.current == index;
+            clicked => { root.picked(index); }
+        }
+    }
+}
+
+// What every tool can be told: whether it is on Home, and its colour.
+component ToolCommon inherits Page {
+    in property <int> tool;
+    Heading { text: Store.names[root.tool] + " tile"; }
+    Toggle { name: "Show on Home"; on: Store.open[root.tool]; clicked => { Store.toggle-tool(root.tool); } }
+    Label { text: "Colour"; }
+    HorizontalLayout {
+        spacing: 8px;
+        for i in 7: Rectangle {
+            height: 30px;
+            border-radius: 6px;
+            background: Theme.hue(i);
+            border-width: Store.hues[root.tool] == i || swatch.has-focus ? 3px : 0px;
+            border-color: Theme.text;
+            accessible-role: button;
+            accessible-label: ["Green", "Blue", "Purple", "Red", "Orange", "Cyan", "Pink"][i];
+            swatch := FocusScope {
+                key-pressed(event) => {
+                    if (event.text == Key.Return || event.text == " ") {
+                        Store.set-option("hue", root.tool, i);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { Store.set-option("hue", root.tool, i); }
+            }
+        }
+    }
+}
+
+// One setting for every picture, shown on each tool's page.
+component ZoomOut inherits Toggle {
+    name: "Locked pictures zoom out when the pointer leaves";
+    on: Store.gear-zoom-out;
+    clicked => { Store.set-option("gear_zoom_out", 0, Store.gear-zoom-out ? 0 : 1); }
+}
+
+component PictureOptions inherits Page {
+    in property <int> tool;
+    Heading { text: "3D picture"; }
+    Toggle { name: "Show the picture"; on: Store.pictures[root.tool]; clicked => { Store.set-option("picture", root.tool, Store.pictures[root.tool] ? 0 : 1); } }
+    Toggle { name: "Move by itself"; on: Store.spin[root.tool]; clicked => { Store.set-option("spin", root.tool, Store.spin[root.tool] ? 0 : 1); } }
+    ZoomOut { }
+}
+
+component General inherits Page {
+    Heading { text: "Starting up"; }
+    Toggle { name: "Bring back what I typed last time"; on: Store.restore; clicked => { Store.set-option("restore", 0, Store.restore ? 0 : 1); } }
+
+    Heading { text: "Window"; }
+    Toggle { name: "Narrow sidebar"; on: Store.collapsed; clicked => { Store.toggle-sidebar(); } }
+    Toggle { name: "Mini mode stays above other windows"; on: Store.mini-on-top; clicked => { Store.set-option("mini_on_top", 0, Store.mini-on-top ? 0 : 1); } }
+
+    Heading { text: "Home"; }
+    Button {
+        solid: true;
+        tint: Theme.hue(1);
+        text: "Choose and arrange tools";
+        clicked => {
+            Store.editing = true;
+            Store.screen = 0;
+        }
+    }
+    if Store.layout != "": Button {
+        solid: true;
+        tint: Theme.hue(1);
+        text: "Back to the automatic arrangement";
+        clicked => { Store.reset-layout(); }
+    }
+
+    Heading { text: "Start over"; }
+    Confirm {
+        label: "Reset all settings";
+        confirmed => { Store.reset(); }
+    }
+}
+
+component Appearance inherits Page {
+    Heading { text: "Theme"; }
+    for name[index] in ["Catppuccin Latte", "Catppuccin Frappé", "Catppuccin Macchiato", "Catppuccin Mocha", "Nord", "Gruvbox", "Solid"]: Button {
+        text: name;
+        selected: Theme.index == index;
+        clicked => {
+            Theme.index = index;
+            Store.appearance-changed();
+        }
+    }
+
+    Heading { text: "Accent"; }
+    HorizontalLayout {
+        spacing: 8px;
+        for i in 7: Rectangle {
+            height: 36px;
+            border-radius: 6px;
+            background: Theme.hue(i);
+            border-width: Theme.accent-index == i || swatch.has-focus ? 3px : 0px;
+            border-color: Theme.text;
+            accessible-role: button;
+            accessible-label: ["Green", "Blue", "Purple", "Red", "Orange", "Cyan", "Pink"][i];
+            swatch := FocusScope {
+                key-pressed(event) => {
+                    if (event.text == Key.Return || event.text == " ") {
+                        Theme.accent-index = i;
+                        Store.appearance-changed();
+                        return accept;
+                    }
+                    reject
+                }
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    Theme.accent-index = i;
+                    Store.appearance-changed();
+                }
+            }
+        }
+    }
+
+    Heading { text: "Motion"; }
+    Toggle { name: "Animations and moving pictures"; on: Theme.motion; clicked => { Store.toggle-motion(); } }
+    Toggle { name: "Keep pictures moving while another window is focused"; on: Store.background-motion; clicked => { Store.toggle-background-motion(); } }
+}
+
+component Keyboard inherits Page {
+    Heading { text: "Keyboard and mouse"; }
+    for entry in [
+        { keys: "Ctrl+1 … Ctrl+7", does: "Open a tool" },
+        { keys: "Ctrl+H or Esc", does: "Home" },
+        { keys: "Ctrl+E", does: "Edit home" },
+        { keys: "Ctrl+T, Ctrl+B, Ctrl+,", does: "Tools, Builds, Settings" },
+        { keys: "Ctrl+K", does: "Quick search" },
+        { keys: "Ctrl+M", does: "Mini mode" },
+        { keys: "Ctrl+L", does: "Lock or unlock the picture (on Home, under the mouse)" },
+        { keys: "Drag a title, Alt + drag", does: "Rearrange Home" },
+        { keys: "Tab, Enter", does: "Move between values, copy" },
+        { keys: "↑ ↓ in a number box", does: "One step up or down" },
+    ]: HorizontalLayout {
+        spacing: 8px;
+        Label { text: entry.keys; width: 190px; color: Theme.text; wrap: word-wrap; }
+        Label { text: entry.does; wrap: word-wrap; }
+    }
+}
+
+component About inherits Page {
+    Heading { text: "About"; }
+    Label { text: "PC Multitool Desktop " + Store.version; wrap: word-wrap; }
+    // Required by Slint's royalty-free licence.
+    HorizontalLayout {
+        alignment: start;
+        AboutSlint { width: 220px; height: 150px; }
+    }
+}
+
+component GearOptions inherits Page {
+    ToolCommon { tool: 0; }
+
+    Heading { text: "Layout"; }
+    Toggle { name: "Reference chart"; on: Store.show-chart; clicked => { Store.toggle-chart(); } }
+    Toggle { name: "Tooth drawing (needs a wider pane)"; on: Store.show-drawing; clicked => { Store.toggle-drawing(); } }
+    ZoomOut { }
+
+    Heading { text: "Reference chart"; }
+    Choice {
+        label: "Size";
+        names: ["Small", "Medium", "Large"];
+        current: Store.chart-size;
+        picked(i) => { Store.set-chart-size(i); }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Field {
+            label: "Smallest gear";
+            value <=> Store.reference-min;
+            edited => { Store.reference-changed(); }
+        }
+        Field {
+            label: "Largest gear";
+            value <=> Store.reference-max;
+            edited => { Store.reference-changed(); }
+        }
+    }
+
+    Heading { text: "Result lines"; }
+    for entry[index] in ["Compressor value", "Compressors", "Full angle", "Half angle", "Offset", "Warnings"]: Toggle {
+        name: entry;
+        on: Store.fields[index];
+        clicked => { Store.toggle-field(index); }
+    }
+
+    Heading { text: "Chart columns"; }
+    for entry[index] in ["Teeth", "Full angle", "Half angle", "Offset", "Compressor value", "Compressors"]: Toggle {
+        name: entry;
+        on: Store.columns[index];
+        clicked => { Store.toggle-column(index); }
+    }
+}
+
+component DynoOptions inherits Page {
+    ToolCommon { tool: 3; }
+    Heading { text: "Graph"; }
+    Toggle { name: "Data points"; on: Store.dyno-show-points; clicked => { Store.set-option("dyno_points", 0, Store.dyno-show-points ? 0 : 1); } }
+    Toggle { name: "Grid lines"; on: Store.dyno-show-grid; clicked => { Store.set-option("dyno_grid", 0, Store.dyno-show-grid ? 0 : 1); } }
+    Choice {
+        label: "Curve";
+        names: ["Thin", "Normal", "Thick"];
+        current: Store.dyno-line;
+        picked(i) => { Store.set-option("dyno_line", 0, i); }
+    }
+}
+
+component PistonOptions inherits Page {
+    ToolCommon { tool: 4; }
+    Heading { text: "Results"; }
+    Toggle { name: "Warn when the length is over the limit"; on: Store.piston-warning; clicked => { Store.set-option("piston_warning", 0, Store.piston-warning ? 0 : 1); } }
+    PictureOptions { tool: 4; }
+}
+
+component ReverseOptions inherits Page {
+    ToolCommon { tool: 6; }
+    Heading { text: "Suggestions"; }
+    Choice {
+        property <[int]> values: [3, 5, 8];
+        label: "Combinations listed";
+        names: ["3", "5", "8"];
+        current: Store.reverse-count == 3 ? 0 : Store.reverse-count == 8 ? 2 : 1;
+        picked(i) => { Store.set-option("reverse_count", 0, self.values[i]); }
+    }
+    Choice {
+        property <[int]> values: [40, 60, 100, 200];
+        label: "Try gears up to this size first";
+        names: ["40", "60", "100", "200"];
+        current: Store.reverse-limit == 40 ? 0 : Store.reverse-limit == 100 ? 2 : Store.reverse-limit == 200 ? 3 : 1;
+        picked(i) => { Store.set-option("reverse_limit", 0, self.values[i]); }
+    }
+    PictureOptions { tool: 6; }
+}
+
+// Tabs that wrap onto more rows when the window is narrow.
+component Tabs inherits Rectangle {
+    in property <[string]> names;
+    // The number of the first tab here.
+    in property <int> first;
+    property <int> columns: max(2, min(root.names.length, floor(root.width / 112px)));
+    property <length> cell: (root.width + 4px) / root.columns;
+    height: ceil(root.names.length / root.columns) * 32px - 4px;
+    for name[index] in root.names: Button {
+        x: mod(index, root.columns) * root.cell;
+        y: floor(index / root.columns) * 32px;
+        width: root.cell - 4px;
+        height: 28px;
+        text: name;
+        solid: true;
+        tint: root.first >= 4 ? Theme.hue(Store.hues[index]) : Theme.accent;
+        selected: Store.settings-tab == root.first + index;
+        clicked => { Store.settings-tab = root.first + index; }
+    }
+}
+
+export component Settings inherits Flickable {
+    property <int> tab: Store.settings-tab;
+    // Each page starts at its top.
+    changed tab => { self.content-y = 0px; }
+    content-height: max(self.height, content.preferred-height);
+    content := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: min(root.width, 640px);
+        height: self.preferred-height;
+        padding: 16px;
+        spacing: 8px;
+        alignment: start;
+
+        Label { text: "APP"; }
+        Tabs { names: ["General", "Appearance", "Keyboard", "About"]; first: 0; }
+        Label { text: "TOOLS"; }
+        Tabs { names: Store.names; first: 4; }
+        Rectangle { height: 1px; background: Theme.border; }
+
+        if root.tab == 0: Reveal { General { } }
+        if root.tab == 1: Reveal { Appearance { } }
+        if root.tab == 2: Reveal { Keyboard { } }
+        if root.tab == 3: Reveal { About { } }
+        if root.tab == 4: Reveal { GearOptions { } }
+        if root.tab == 5: Reveal { Page { ToolCommon { tool: 1; } PictureOptions { tool: 1; } } }
+        if root.tab == 6: Reveal { Page { ToolCommon { tool: 2; } PictureOptions { tool: 2; } } }
+        if root.tab == 7: Reveal { DynoOptions { } }
+        if root.tab == 8: Reveal { PistonOptions { } }
+        if root.tab == 9: Reveal { Page { ToolCommon { tool: 5; } PictureOptions { tool: 5; } } }
+        if root.tab == 10: Reveal { ReverseOptions { } }
+    }
+    // Shows that there is more below, and where you are.
+    if root.content-height > root.height + 1px: Rectangle {
+        x: root.width - 7px;
+        y: -root.content-y + (-root.content-y) * root.height / root.content-height;
+        width: 4px;
+        height: root.height * root.height / root.content-height;
+        border-radius: 2px;
+        background: Theme.border;
+    }
+}

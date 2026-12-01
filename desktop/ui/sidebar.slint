@@ -1,0 +1,77 @@
+import { Theme } from "theme.slint";
+import { Store } from "store.slint";
+import { Button } from "widgets.slint";
+
+component Item inherits Button {
+    in property <bool> thin;
+    x: 6px;
+    width: root.thin ? 40px : 138px;
+    height: 28px;
+    align-left: !root.thin;
+}
+
+export component Sidebar inherits Rectangle {
+    property <[string]> short: ["Ge", "Cr", "Wh", "Dy", "Pi", "Tr", "Rv"];
+    property <length> step: 30px;
+    // Set when the window is too narrow for names.
+    in property <bool> cramped;
+    property <bool> thin: Store.collapsed || self.cramped;
+    width: self.thin ? 52px : 150px;
+    background: Theme.surface;
+    animate width { duration: Theme.quick; easing: ease-out; }
+    property <length> marker: Store.screen == 1 ? 12px + (7 + Store.solo) * self.step
+        : 6px + (Store.screen == 4 ? 3 : Store.screen == 3 ? 4 : Store.screen == 2 ? 5 : Store.editing ? 2 : 1) * self.step;
+
+    Flickable {
+        content-height: max(self.height, 6px + (7 + Store.names.length + Store.favourites.length) * root.step + 24px);
+        Rectangle {
+            x: 1px;
+            y: root.marker + 4px;
+            width: 3px;
+            height: 20px;
+            border-radius: 2px;
+            background: Store.screen == 1 ? Theme.hue(Store.hues[Store.solo]) : Theme.accent;
+            animate y, background { duration: Theme.slow; easing: cubic-bezier(0.05, 0.9, 0.1, 1.05); }
+        }
+        Item { y: 6px; thin: root.thin; text: root.thin ? "»" : "« Collapse"; visible: !root.cramped; clicked => { Store.toggle-sidebar(); } }
+        Item { y: 6px + root.step; thin: root.thin; text: root.thin ? "H" : "Home"; selected: Store.screen == 0 && !Store.editing; clicked => { Store.screen = 0; Store.editing = false; } }
+        Item { y: 6px + 2 * root.step; thin: root.thin; text: root.thin ? "+" : "Edit home"; selected: Store.screen == 0 && Store.editing; clicked => { Store.screen = 0; Store.editing = true; } }
+        Item { y: 6px + 3 * root.step; thin: root.thin; text: root.thin ? "T" : "Tools"; selected: Store.screen == 4; clicked => { Store.screen = 4; } }
+        Item { y: 6px + 4 * root.step; thin: root.thin; text: root.thin ? "B" : "Builds"; selected: Store.screen == 3; clicked => { Store.screen = 3; } }
+        Item { y: 6px + 5 * root.step; thin: root.thin; text: root.thin ? "S" : "Settings"; selected: Store.screen == 2; clicked => { Store.screen = 2; } }
+        Item { y: 6px + 6 * root.step; thin: root.thin; text: root.thin ? "M" : "Mini mode"; clicked => { Store.set-mini(true); } }
+        Rectangle {
+            x: 10px;
+            y: 6px + 7 * root.step + 3px;
+            width: parent.width - 20px;
+            height: 1px;
+            background: Theme.border;
+        }
+        for name[index] in Store.names: Item {
+            y: 12px + (7 + index) * root.step;
+            thin: root.thin;
+            text: root.thin ? root.short[index] : name;
+            accessible-label: name;
+            selected: Store.screen == 1 && Store.solo == index;
+            tint: Theme.hue(Store.hues[index]);
+            clicked => {
+                Store.solo = index;
+                Store.screen = 1;
+            }
+        }
+        if Store.favourites.length > 0: Rectangle {
+            x: 10px;
+            y: 12px + (7 + Store.names.length) * root.step + 3px;
+            width: parent.width - 20px;
+            height: 1px;
+            background: Theme.border;
+        }
+        for favourite[index] in Store.favourites: Item {
+            y: 18px + (7 + Store.names.length + index) * root.step;
+            thin: root.thin;
+            text: root.thin ? "\u{f005}" : "\u{f005}  " + favourite.name;
+            accessible-label: favourite.name;
+            clicked => { Store.build-load(favourite.at); }
+        }
+    }
+}

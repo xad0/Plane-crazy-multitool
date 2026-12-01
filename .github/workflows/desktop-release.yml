@@ -1,0 +1,115 @@
+name: Desktop release
+
+# A v* tag publishes a release. A change to the packaging itself only builds
+# the downloads, to prove it still works (GitHub ignores `paths` for tags).
+on:
+  push:
+    tags: ['v[4-9].*']
+    branches: ['**']
+    paths: ['.github/workflows/desktop-release.yml', 'desktop/licenses.py']
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
+
+jobs:
+  linux:
+    # An older system, so the binary also runs on older distributions.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tag matches the version
+        if: github.ref_type == 'tag'
+        run: grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml
+      - name: Install system libraries and display tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev \
+            xvfb xdotool imagemagick libxkbcommon-x11-0 libxcursor1 libxrandr2 libxi6
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: cargo test --release --locked
+      - run: cargo build --release --locked
+      - name: Start every page
+        env:
+          APP: ./target/release/pc-multitool-desktop
+          SLINT_BACKEND: winit-software
+        run: xvfb-run -a -s "-screen 0 1600x900x24" ./smoke.sh
+      - name: Package
+        run: |
+          name="pc-multitool-desktop-$VERSION-linux-x86_64"
+          mkdir -p "dist/$name"
+          cp -r target/release/pc-multitool-desktop ../README.md ../LICENSE ../docs "dist/$name/"
+          python3 licenses.py x86_64-unknown-linux-gnu "dist/$name/THIRD-PARTY-LICENSES.txt"
+          tar -C dist -czf "dist/$name.tar.gz" "$name"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: desktop/dist/*.tar.gz
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      # Builds the C runtime in, so the .exe runs without installing anything.
+      RUSTFLAGS: -C target-feature=+crt-static
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal && rustup default stable
+      - run: cargo test --release --locked
+      - run: cargo build --release --locked
+      - name: Start every page
+        env:
+          SLINT_BACKEND: winit-software
+        run: ./smoke.ps1
+        shell: pwsh
+      - name: Package
+        shell: pwsh
+        run: |
+          $name = "pc-multitool-desktop-$env:VERSION-windows-x86_64"
+          New-Item -ItemType Directory -Force "dist/$name" | Out-Null
+          Copy-Item -Recurse target/release/pc-multitool-desktop.exe, ../README.md, ../LICENSE, ../docs "dist/$name/"
+          python licenses.py x86_64-pc-windows-msvc "dist/$name/THIRD-PARTY-LICENSES.txt"
+          Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: desktop/dist/*.zip
+          if-no-files-found: error
+
+  publish:
+    needs: [linux, windows]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          # The release already exists if the tag was made from GitHub's release page.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+              --title "PC Multitool Desktop $GITHUB_REF_NAME" --notes-file desktop/RELEASE_NOTES.md
+          fi

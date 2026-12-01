@@ -1,0 +1,229 @@
+// All state shared between the tiles, so closing or re-tiling loses nothing.
+export struct ResultRow { label: string, value: string, copy: string }
+export struct ReferenceRow {
+    teeth: string,
+    full: string,
+    half: string,
+    offset: string,
+    value: string,
+    compressors: string,
+}
+export struct Tick { at: float, text: string }
+// A dyno measurement, from 0 to 1 across and up the graph.
+export struct TileRect { x: length, y: length, width: length, height: length }
+// A border between tiles. A zero width means there is none.
+export struct Border { x: length, y: length, width: length, height: length, row: bool }
+export struct Point { x: float, y: float, name: string, text: string, copy: string }
+// A pinned build, and its place in the list of builds.
+export struct Favourite { name: string, at: int }
+export struct Pose { locked: bool, turn: float, yaw: float, pitch: float, zoom: float }
+export struct Pick { driver: string, middle: string, driven: string, ratio: string }
+export struct DynoInput { sps: string, torque: string }
+export struct PinnedValue { label: string, value: string }
+
+// Tool ids: 0 gear, 1 crank, 2 wheel, 3 dyno, 4 piston, 5 gear train, 6 reverse.
+export global Store {
+    out property <[string]> names: ["Gear", "Crank", "Wheel", "Dyno", "Piston", "Gear train", "Reverse"];
+
+    // 0 home, 1 single tool, 2 settings, 3 builds, 4 tools menu
+    in-out property <int> screen: 0;
+    in property <[bool]> open: [false, false, false, false, false, false, false];
+    in property <[int]> tiles;
+    // Place of each tool on Home, -1 when closed.
+    in property <[int]> slots: [-1, -1, -1, -1, -1, -1, -1];
+    callback toggle-motion;
+    callback toggle-tool(int);
+    // Home shows the picker while editing or when nothing is chosen.
+    in-out property <bool> editing: false;
+    in property <bool> show-chart: true;
+    in property <bool> show-drawing: true;
+    callback toggle-chart;
+    callback toggle-drawing;
+    // 0 small, 1 medium, 2 large.
+    in property <int> chart-size: 1;
+    callback set-chart-size(int);
+    // The tool shown on its own.
+    in-out property <int> solo: 0;
+    // Pictures rest while another window has the focus, to leave the CPU to it.
+    in property <bool> focused: true;
+    in property <bool> background-motion: false;
+    // A tile is being dragged, so pictures hold still to keep the drag smooth.
+    in-out property <bool> rearranging: false;
+    // Locked 3D views, one per tool.
+    in property <[Pose]> poses;
+    // Tool, turn, yaw, pitch, zoom.
+    callback lock-view(int, float, float, float, float);
+    callback unlock-view(int);
+    // Counts Ctrl+L presses.
+    in property <int> lock-presses;
+    // Saved arrangements of Home.
+    in-out property <string> layout-name;
+    in property <[string]> layouts;
+    callback layout-save;
+    callback layout-apply(int);
+    callback layout-delete(int);
+    // Which builds are pinned to the sidebar.
+    in property <[bool]> pinned;
+    in property <[Favourite]> favourites;
+    callback build-pin(int);
+    callback toggle-background-motion;
+    // Held Alt lets tiles be dragged.
+    in property <bool> alt-down: false;
+    // The user's arrangement of the tiles; empty for the automatic grid.
+    in property <string> layout;
+    // Layout, open tools, tool (-1 for the page), page width and height, then
+    // the dragged tool (-1 for none) and the pointer.
+    pure callback tile-rect(string, [int], int, length, length, int, length, length) -> TileRect;
+    // Dragged tool, page width and height, pointer.
+    // Layout, tiles, number, width, height.
+    pure callback border(string, [int], int, length, length) -> Border;
+    // Layout, tiles, number, width, height and how far it moved. Returns the new layout.
+    pure callback resized(string, [int], int, length, length, length) -> string;
+    callback keep-layout(string);
+    callback drop-at(int, length, length, length, length);
+    callback reset-layout;
+    // A colour per tool, used for titles and menu entries.
+    in property <[int]> hues: [0, 4, 1, 3, 2, 5, 6];
+    callback move-tool(int, int);
+
+    in property <string> status: "Click a value to copy it.";
+    // The value, then what to call it if it gets pinned.
+    callback copy(string, string);
+    // Reads a typed number, comma or point; 0 when it is not one.
+    pure callback number(string) -> float;
+    // A typed number moved up (1) or down (-1).
+    pure callback step(string, int) -> string;
+
+    in-out property <string> gear-teeth: "12";
+    in-out property <string> gear-compressors: "1";
+    in-out property <bool> gear-auto: true;
+    in property <[ResultRow]> gear-rows;
+    in property <string> gear-message;
+    callback gear-changed;
+
+    in-out property <string> reference-min: "4";
+    in-out property <string> reference-max: "20";
+    in property <[ReferenceRow]> reference-rows;
+    callback reference-changed;
+
+    // Gear result fields: compressor value, compressors, full, half, offset, warnings.
+    in property <[bool]> fields: [true, true, true, true, true, true];
+    callback toggle-field(int);
+    // Reference columns: teeth, full, half, offset, value, compressors.
+    in property <[bool]> columns: [true, true, true, true, true, true];
+    callback toggle-column(int);
+
+    in-out property <int> crank-layout: 0;
+    in-out property <string> crank-cylinders: "6";
+    in property <[ResultRow]> crank-rows;
+    in property <string> crank-message;
+    callback crank-changed;
+
+    in-out property <string> wheel-size: "10";
+    in property <[ResultRow]> wheel-rows;
+    in property <string> wheel-message;
+    callback wheel-changed;
+
+    in-out property <string> piston-distance: "1";
+    in-out property <string> piston-count: "2";
+    in-out property <string> piston-value: "3.106";
+    in property <[ResultRow]> piston-rows;
+    in property <string> piston-message;
+    callback piston-changed;
+
+    in property <[DynoInput]> dyno-inputs;
+    in-out property <int> dyno-mode: 0;
+    in property <string> dyno-curve;
+    in property <string> dyno-x-range;
+    in property <string> dyno-y-range;
+    in property <string> dyno-grid;
+    in property <[Point]> dyno-points;
+    in property <[Tick]> dyno-x-ticks;
+    in property <[Tick]> dyno-y-ticks;
+    in property <[ResultRow]> dyno-peaks;
+    callback dyno-edited(int, string, string);
+    callback dyno-add;
+    callback dyno-remove(int);
+    callback dyno-mode-changed;
+    // A second curve to compare against; the name is empty without one.
+    in property <string> dyno-kept-curve;
+    in property <string> dyno-kept-name;
+    callback dyno-keep;
+    callback dyno-clear;
+    callback dyno-forget;
+    callback dyno-copy-table;
+    // Position and size of the graph in the window.
+    callback dyno-save-picture(length, length, length, length);
+    callback build-compare(int);
+
+    in-out property <float> view-yaw: 0;
+    in-out property <float> view-pitch: 0;
+    // Pointer movement in pixels.
+    callback orbit-gear(float, float);
+    callback reset-gear-view;
+
+    in-out property <bool> collapsed: false;
+    callback toggle-sidebar;
+
+    in-out property <string> train-a: "10";
+    in-out property <string> train-b: "20";
+    in-out property <string> train-c;
+    in-out property <string> train-d;
+    in property <[ResultRow]> train-rows;
+    in property <string> train-message;
+    callback train-changed;
+
+    in-out property <string> reverse-ratio: "1.5";
+    in property <[ResultRow]> reverse-rows;
+    in property <[Pick]> reverse-picks;
+    // The best pair, for the moving picture.
+    in property <int> reverse-driver;
+    in property <int> reverse-driven;
+    // Tooth counts the owner picked; blank means the smallest that works.
+    in-out property <string> reverse-input;
+    in-out property <string> reverse-middle;
+    in property <int> reverse-idler;
+    // Draws a tool's picture: tool, inputs, theme colours, turn, camera, size in pixels.
+    pure callback scene(int, [float], [color], float, float, float, float, float) -> image;
+    // Rescales the dyno paths from 1000 by 600 to 1000 by the given height.
+    pure callback stretch(string, float) -> string;
+    in property <string> reverse-message;
+    callback reverse-changed;
+
+    in property <[PinnedValue]> pins;
+    callback pin-last;
+    callback unpin(int);
+    callback search(string);
+    callback dyno-paste;
+
+    in-out property <string> build-name;
+    in property <[string]> builds;
+    callback build-save;
+    callback build-load(int);
+    callback build-delete(int);
+
+    in-out property <bool> mini: false;
+    in-out property <int> mini-tool: 0;
+    callback set-mini(bool);
+
+    // The open page of Settings: 0 general, 1 appearance, 2 keyboard, 3 about, 4 and up the tools.
+    in-out property <int> settings-tab: 0;
+    in property <bool> restore: true;
+    in property <bool> mini-on-top: true;
+    in property <[bool]> pictures: [true, true, true, true, true, true, true];
+    in property <[bool]> spin: [true, true, true, true, true, true, true];
+    in property <bool> dyno-show-points: true;
+    in property <bool> dyno-show-grid: true;
+    in property <int> dyno-line: 1;
+    in property <int> reverse-count: 5;
+    in property <int> reverse-limit: 60;
+    in property <bool> piston-warning: true;
+    // A locked gear drawing shrinks when the pointer leaves it.
+    in property <bool> gear-zoom-out: false;
+    // A preference by name, the tool it belongs to (0 when none) and its value.
+    callback set-option(string, int, int);
+
+    callback appearance-changed;
+    callback reset;
+    in property <string> version;
+}

@@ -1,0 +1,156 @@
+// The 3D pictures of the simple tools, drawn by Rust. Dragging turns them.
+import { Theme } from "theme.slint";
+import { Store } from "store.slint";
+import { Button } from "widgets.slint";
+
+export component Visual inherits Rectangle {
+    in property <int> tool;
+    // Standing still when motion is off, and where it was left while unfocused.
+    property <float> held: 0.6;
+    property <bool> locked: Store.poses[root.tool].locked;
+    // While the size is changing the last picture is stretched instead of redrawn.
+    property <bool> resizing: false;
+    property <length> render-width;
+    property <length> render-height;
+    property <bool> running: (Store.focused || Store.background-motion) && !self.resizing && !Store.rearranging;
+    property <float> time: !Theme.motion || !Store.spin[root.tool] ? 0.6 : self.running ? animation-tick() / 1s : self.held;
+    changed running => {
+        if (!self.running) {
+            self.held = animation-tick() / 1s;
+        }
+    }
+    // A capped picture rate, whatever the screen can do. Large pictures cost more.
+    property <float> rate: (root.width / 1px) * (root.height / 1px) > 360000 ? 30 : 60;
+    property <float> turn: root.locked ? Store.poses[root.tool].turn : mod(floor(self.time * self.rate) / self.rate * (root.tool == 2 || root.tool >= 5 ? 0.5 : 2.2), 62.831853);
+    property <float> yaw: root.home-yaw;
+    property <float> pitch: root.home-pitch;
+    property <float> home-yaw: root.tool == 1 ? -0.6 : root.tool == 4 ? -0.35 : -0.4;
+    property <float> home-pitch: root.tool == 1 ? 0.4 : 0.3;
+    property <length> last-x;
+    property <length> last-y;
+    property <[float]> inputs: root.tool == 1 ? [Store.crank-layout, Store.number(Store.crank-cylinders)]
+        : root.tool == 2 ? [Store.number(Store.wheel-size)]
+        : root.tool == 4 ? [Store.number(Store.piston-distance), Store.number(Store.piston-count), Store.number(Store.piston-value)]
+        : root.tool == 5 ? [Store.number(Store.train-a), Store.number(Store.train-b), Store.number(Store.train-c), Store.number(Store.train-d)]
+        : [Store.reverse-driver, Store.reverse-idler, Store.reverse-driven];
+    property <string> caption: root.tool == 1 ? (Store.number(Store.crank-cylinders) > 16 ? "Showing the first 16 cylinders" : "")
+        : root.tool == 2 ? Store.wheel-size + " modules · " + min(60, round(Store.number(Store.wheel-size))) * 2 + " plates"
+        : root.tool == 4 ? (Store.number(Store.piston-count) > 8 ? "Showing 8 of " + Store.piston-count + " pistons" : "")
+        : root.tool == 6 && Store.reverse-driver > 0 ? Store.reverse-driver + " → " + Store.reverse-idler + " → " + Store.reverse-driven
+        : "";
+
+    // Hovering enlarges, the wheel changes how far, and a lock can hold it there.
+    property <float> zoom: 1;
+    property <bool> big: touch.has-hover || touch.pressed || lock-button.hovered || (self.locked && !Store.gear-zoom-out);
+    property <float> scale: !self.big ? 0.75 : self.locked ? Store.poses[root.tool].zoom : self.zoom;
+    // Past this the picture is stretched, not drawn larger: drawing costs time.
+    property <float> detail: min(1.5, self.scale);
+
+    function resize() {
+        self.resizing = true;
+        settle.restart();
+    }
+    init => {
+        self.render-width = self.width;
+        self.render-height = self.height;
+    }
+    changed width => { self.resize(); }
+    changed height => { self.resize(); }
+    settle := Timer {
+        interval: 90ms;
+        running: root.resizing;
+        triggered => {
+            root.render-width = root.width;
+            root.render-height = root.height;
+            root.resizing = false;
+        }
+    }
+
+    background: Theme.bg;
+    border-radius: 10px;
+    clip: true;
+
+    Image {
+        width: root.width * root.scale;
+        height: max(1px, root.height - 24px) * root.scale;
+        x: (root.width - self.width) / 2;
+        y: (root.height - 24px - self.height) / 2;
+        animate width, height, x, y { duration: 140ms; easing: ease-out; }
+        image-fit: contain;
+        source: Store.scene(root.tool, root.inputs, [Theme.hue(Store.hues[root.tool]), Theme.accent, Theme.text],
+            root.turn, root.locked ? Store.poses[root.tool].yaw : root.yaw, root.locked ? Store.poses[root.tool].pitch : root.pitch,
+            root.render-width / 1px * root.detail, max(0px, root.render-height - 24px) / 1px * root.detail);
+    }
+
+    touch := TouchArea {
+        scroll-event(event) => {
+            if (root.locked) {
+                return reject;
+            }
+            root.zoom = max(0.75, min(2.5, root.zoom * (event.delta-y > 0 ? 1.12 : 0.89)));
+            accept
+        }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                root.last-x = self.mouse-x;
+                root.last-y = self.mouse-y;
+            }
+        }
+        moved => {
+            if (root.locked) {
+                return;
+            }
+            root.yaw = max(-1.3, min(1.3, root.yaw + (self.mouse-x - root.last-x) / 1px * 0.008));
+            root.pitch = max(-1.2, min(1.2, root.pitch + (self.mouse-y - root.last-y) / 1px * 0.008));
+            root.last-x = self.mouse-x;
+            root.last-y = self.mouse-y;
+        }
+        double-clicked => {
+            if (root.locked) {
+                return;
+            }
+            root.zoom = 1;
+            root.yaw = root.home-yaw;
+            root.pitch = root.home-pitch;
+        }
+    }
+    Text {
+        x: 8px;
+        y: parent.height - 22px;
+        width: parent.width - 16px;
+        height: 18px;
+        text: root.caption != "" ? root.caption : root.locked ? "Locked" : "Drag to turn · scroll to zoom · double-click resets";
+        color: Theme.muted;
+        font-size: 11px;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+    function toggle-lock() {
+        if (root.locked) {
+            // Carry on from the locked angle.
+            root.yaw = Store.poses[root.tool].yaw;
+            root.pitch = Store.poses[root.tool].pitch;
+            root.zoom = Store.poses[root.tool].zoom;
+            Store.unlock-view(root.tool);
+        } else {
+            Store.lock-view(root.tool, root.turn, root.yaw, root.pitch, root.zoom);
+        }
+    }
+    // Ctrl+L. On Home only the picture under the mouse answers.
+    property <int> presses: Store.lock-presses;
+    changed presses => {
+        if (Store.mini || Store.screen != 0 || touch.has-hover || lock-button.hovered) {
+            root.toggle-lock();
+        }
+    }
+    lock-button := Button {
+        x: parent.width - self.width - 6px;
+        y: 6px;
+        width: 72px;
+        height: 28px;
+        solid: true;
+        selected: root.locked;
+        text: root.locked ? "Unlock" : "Lock";
+        clicked => { root.toggle-lock(); }
+    }
+}

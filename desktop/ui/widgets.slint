@@ -1,0 +1,350 @@
+import { Theme } from "theme.slint";
+import { ResultRow, Store } from "store.slint";
+
+// Content fades and slides into place when it is created.
+export component Appear inherits Rectangle {
+    property <bool> ready: !Theme.motion;
+    opacity: self.ready ? 1 : 0;
+    animate opacity { duration: Theme.slow; easing: ease-out; }
+    content := Rectangle {
+        x: 0px;
+        y: root.ready ? 0px : 18px;
+        width: root.width;
+        height: root.height;
+        animate y { duration: Theme.slow; easing: cubic-bezier(0.05, 0.9, 0.1, 1.05); }
+        @children
+    }
+    Timer {
+        interval: 30ms;
+        running: !root.ready;
+        triggered => { root.ready = true; }
+    }
+}
+
+export component Label inherits Text {
+    color: Theme.muted;
+    font-size: 12px;
+    vertical-alignment: center;
+}
+
+// Flat, square, keyboard accessible. Selection is shown by colour, like the terminal app.
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    in property <bool> align-left: false;
+    in property <color> tint: Theme.accent;
+    // A filled, outlined key, for actions that should stand out.
+    in property <bool> solid: false;
+    callback clicked;
+    out property <bool> hovered: touch.has-hover;
+
+    min-height: self.solid ? 34px : 28px;
+    horizontal-stretch: 1;
+    border-width: focus.has-focus ? 2px : self.solid ? 1px : 0px;
+    border-color: !self.solid || focus.has-focus || touch.has-hover || self.selected ? self.tint : self.tint.with-alpha(0.5);
+    border-radius: self.solid ? 9px : 6px;
+    background: self.solid
+        ? (self.selected ? self.tint.with-alpha(touch.pressed ? 0.75 : 0.9) : self.tint.with-alpha(touch.pressed ? 0.45 : touch.has-hover ? 0.3 : 0.14))
+        : (touch.pressed ? self.tint.with-alpha(0.35) : self.selected ? self.tint.with-alpha(0.2) : touch.has-hover ? Theme.panel : transparent);
+    animate background, border-width, border-color { duration: Theme.quick; easing: ease-out; }
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        // The label dips while pressed.
+        padding-top: root.solid && touch.pressed ? 2px : 0px;
+        Text {
+            text: root.text;
+            color: root.solid && root.selected ? Theme.bg : root.selected || touch.has-hover ? root.tint : root.solid ? root.tint : Theme.text;
+            animate color { duration: Theme.quick; }
+            font-weight: 700;
+            horizontal-alignment: root.align-left ? left : center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A button that must be pressed twice, for things that cannot be undone.
+export component Confirm inherits Button {
+    in property <string> label;
+    property <bool> armed: false;
+    callback confirmed;
+    tint: Theme.hue(3);
+    solid: true;
+    selected: self.armed;
+    text: self.armed ? "Sure?" : self.label;
+    clicked => {
+        if (self.armed) {
+            self.armed = false;
+            self.confirmed();
+        } else {
+            self.armed = true;
+        }
+    }
+    Timer {
+        interval: 3s;
+        running: root.armed;
+        triggered => { root.armed = false; }
+    }
+}
+
+// An on/off switch with its name: the knob slides and the track fills.
+export component Toggle inherits Rectangle {
+    in property <bool> on;
+    in property <string> name;
+    in property <color> tint: Theme.accent;
+    callback clicked;
+
+    min-height: 34px;
+    horizontal-stretch: 1;
+    border-radius: 8px;
+    border-width: focus.has-focus ? 1px : 0px;
+    border-color: root.tint;
+    background: touch.has-hover ? Theme.panel : transparent;
+    animate background { duration: Theme.quick; }
+    accessible-role: checkbox;
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-label: root.name;
+    accessible-action-default => { root.clicked(); }
+
+    track := Rectangle {
+        x: 8px;
+        y: (parent.height - self.height) / 2;
+        width: 40px;
+        height: 22px;
+        border-radius: 11px;
+        border-width: 1px;
+        border-color: root.on ? root.tint : Theme.muted;
+        background: root.on ? root.tint : Theme.bg;
+        animate background, border-color { duration: Theme.quick * 2; easing: ease-out; }
+        Rectangle {
+            property <length> size: touch.pressed ? 18px : 16px;
+            x: root.on ? parent.width - self.width - 3px : 3px;
+            y: (parent.height - self.height) / 2;
+            width: self.size;
+            height: self.size;
+            border-radius: self.size / 2;
+            background: root.on ? Theme.bg : Theme.muted;
+            animate x { duration: Theme.slow; easing: cubic-bezier(0.05, 0.9, 0.1, 1.15); }
+            animate background, width, height { duration: Theme.quick; }
+        }
+    }
+    Text {
+        x: 58px;
+        width: parent.width - 66px;
+        height: parent.height;
+        text: root.name;
+        color: root.on || touch.has-hover ? Theme.text : Theme.muted;
+        vertical-alignment: center;
+        overflow: elide;
+        animate color { duration: Theme.quick; }
+    }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A text input drawn as a flat field.
+export component Input inherits Rectangle {
+    in-out property <string> value <=> entry.text;
+    in property <bool> enabled: true;
+    in property <string> name;
+    in property <string> placeholder;
+    // Up and Down change a number.
+    in property <bool> steps: false;
+    callback edited(string);
+    callback accepted(string);
+    forward-focus: entry;
+
+    height: 28px;
+    min-width: 40px;
+    horizontal-stretch: 1;
+    background: Theme.bg;
+    border-width: 1px;
+    border-color: entry.has-focus ? Theme.accent : touch.has-hover ? Theme.muted : Theme.border;
+    border-radius: 6px;
+    animate border-color { duration: Theme.quick; }
+    touch := TouchArea { mouse-cursor: text; }
+
+    if entry.text == "": Text {
+        x: 8px;
+        width: parent.width - 16px;
+        height: parent.height;
+        text: root.placeholder;
+        color: Theme.muted;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    FocusScope {
+        x: 8px;
+        width: parent.width - 16px;
+        height: parent.height;
+        capture-key-pressed(event) => {
+            if (root.steps && root.enabled && (event.text == Key.UpArrow || event.text == Key.DownArrow)) {
+                entry.text = Store.step(entry.text, event.text == Key.UpArrow ? 1 : -1);
+                root.edited(entry.text);
+                return accept;
+            }
+            reject
+        }
+        entry := TextInput {
+            width: 100%;
+            height: 100%;
+            enabled: root.enabled;
+            color: root.enabled ? Theme.text : Theme.muted;
+            vertical-alignment: center;
+            single-line: true;
+            accessible-label: root.name;
+            edited => { root.edited(self.text); }
+            accepted => { root.accepted(self.text); }
+        }
+    }
+}
+
+// A value that copies itself. An empty `copy` string disables it.
+export component Copyable inherits Rectangle {
+    in property <string> text;
+    in property <string> copy;
+    in property <length> font-size: 13px;
+    in property <bool> accented: false;
+    callback copy-requested(string);
+
+    min-height: 22px;
+    horizontal-stretch: 1;
+    border-width: 1px;
+    border-color: focus.has-focus ? Theme.accent : transparent;
+    border-radius: 4px;
+    background: touch.has-hover && root.copy != "" ? Theme.panel : transparent;
+    animate background { duration: Theme.quick; }
+
+    Text {
+        x: 4px;
+        width: parent.width - 8px;
+        height: parent.height;
+        text: root.text;
+        color: root.accented || (touch.has-hover && root.copy != "") ? Theme.accent : Theme.text;
+        font-weight: 700;
+        font-size: root.font-size;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    focus := FocusScope {
+        enabled: root.copy != "";
+        key-pressed(event) => {
+            if (event.text == Key.Return || event.text == " ") {
+                root.copy-requested(root.copy);
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea {
+        enabled: root.copy != "";
+        mouse-cursor: pointer;
+        clicked => { root.copy-requested(root.copy); }
+    }
+}
+
+// A result that slides in each time it changes.
+component ResultLine inherits HorizontalLayout {
+    in property <ResultRow> entry;
+    in property <bool> first;
+    in property <bool> roomy;
+    in property <color> highlight;
+    callback copy-requested(string, string);
+    property <bool> ready: !Theme.motion;
+    spacing: 10px;
+
+    Label { text: root.entry.label; font-size: root.roomy ? 14px : 12px; }
+    Rectangle {
+        min-height: value.min-height;
+        horizontal-stretch: 1;
+        value := Copyable {
+            x: root.ready ? 0px : -14px;
+            width: parent.width;
+            height: parent.height;
+            min-height: !root.roomy ? 22px : root.first ? 48px : 28px;
+            opacity: root.ready ? 1 : 0.2;
+            animate x, opacity { duration: Theme.slow; easing: cubic-bezier(0.05, 0.9, 0.1, 1.05); }
+            text: root.entry.value;
+            copy: root.entry.copy;
+            accented: root.first;
+            font-size: !root.roomy ? 13px : root.first ? 30px : 16px;
+            copy-requested(v) => { root.copy-requested(v, root.entry.label); }
+        }
+    }
+    Timer {
+        interval: 30ms;
+        running: !root.ready;
+        triggered => { root.ready = true; }
+    }
+}
+
+export component ResultList inherits VerticalLayout {
+    in property <[ResultRow]> rows;
+    in property <color> highlight: Theme.accent;
+    in property <bool> roomy: false;
+    callback copy-requested(string, string);
+    spacing: 4px;
+
+    for row[index] in root.rows: ResultLine {
+        entry: row;
+        first: index == 0;
+        roomy: root.roomy;
+        copy-requested(value, name) => { root.copy-requested(value, name); }
+    }
+}
+
+export component Field inherits VerticalLayout {
+    in property <string> label;
+    in-out property <string> value <=> input.value;
+    in property <bool> enabled: true;
+    in property <bool> numeric: true;
+    callback edited;
+    spacing: 3px;
+
+    Label { text: root.label; }
+    input := Input {
+        name: root.label;
+        enabled: root.enabled;
+        steps: root.numeric;
+        edited => { root.edited(); }
+    }
+}
+
+export component Message inherits Text {
+    visible: self.text != "";
+    color: Theme.warn;
+    font-size: 12px;
+    font-weight: 700;
+    wrap: word-wrap;
+}
