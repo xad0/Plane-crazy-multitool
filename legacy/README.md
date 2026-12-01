@@ -1,4 +1,4 @@
-> **Legacy terminal version (v3.x).** The main app is now the [desktop app](../README.md). Downloads are the v3 releases on the [releases page](https://github.com/xad0/Plane-crazy-multitool/releases); links below to the "latest" release point to the desktop app.
+> **Legacy terminal version (v3.x).** The main app is now the [desktop app](../README.md). Download the original terminal packages from the [v4.0.0 release page](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0), under the legacy downloads. These are the unchanged v3.0.0 builds; the [original v3.0.0 release](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v3.0.0) is also available.
 
 <div align="center">
 
@@ -6,11 +6,11 @@
 
 **Engineering calculators for Plane Crazy — in your terminal or browser.**
 
-[![Latest stable release](https://img.shields.io/github/v/release/xad0/Plane-crazy-multitool?label=latest%20stable%20release)](https://github.com/xad0/Plane-crazy-multitool/releases/latest)
+[![Terminal version](https://img.shields.io/badge/terminal-v3.0.0-blue)](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0)
 [![GitHub release downloads](https://img.shields.io/github/downloads/xad0/Plane-crazy-multitool/total?label=downloads)](https://github.com/xad0/Plane-crazy-multitool/releases)
 [![License: PolyForm Perimeter 1.0.1](https://img.shields.io/badge/License-PolyForm_Perimeter_1.0.1-blue)](https://polyformproject.org/licenses/perimeter/1.0.1)
 
-[**Open the web app**](https://xad0.github.io/Plane-crazy-multitool/) · [**Download for desktop**](https://github.com/xad0/Plane-crazy-multitool/releases/latest) · [Source code](https://github.com/xad0/Plane-crazy-multitool)
+[**Open the web app**](https://xad0.github.io/Plane-crazy-multitool/) · [**Download terminal app**](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0) · [Source code](https://github.com/xad0/Plane-crazy-multitool)
 
 </div>
 
@@ -60,7 +60,7 @@ See the [V3.0.0 release](https://github.com/xad0/Plane-crazy-multitool/releases/
 
 | | Web app | Terminal app |
 |---|---|---|
-| Get started | [Open in your browser](https://xad0.github.io/Plane-crazy-multitool/) | [Download a desktop build](https://github.com/xad0/Plane-crazy-multitool/releases/latest) |
+| Get started | [Open in your browser](https://xad0.github.io/Plane-crazy-multitool/) | [Download the terminal app](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0) |
 | Installation | None | Download and extract a platform package; Linux includes an installer script |
 | Interface | Responsive graphical interface | Keyboard-driven terminal interface |
 | Good for | Fast access on desktop, tablet or phone | A native desktop workflow with themes and configurable layout |
@@ -78,7 +78,7 @@ The web app and terminal app do not necessarily have identical interfaces or eve
 
 ## Download
 
-Get the current stable release from the **[GitHub Releases page](https://github.com/xad0/Plane-crazy-multitool/releases/latest)**. Choose the package for your platform:
+Get the legacy terminal packages from the **[GitHub Releases page](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0)**. Choose the package for your platform:
 
 - **Linux:** x86-64 / AMD64 ZIP
 - **Windows:** x86-64 / AMD64 ZIP or setup executable
@@ -89,7 +89,7 @@ Get the current stable release from the **[GitHub Releases page](https://github.
 
 ### Linux
 
-1. Download and extract the **Linux x64** ZIP from the [latest release](https://github.com/xad0/Plane-crazy-multitool/releases/latest).
+1. Download and extract the **Linux x64** ZIP from the [v4.0.0 release page](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0).
 2. Open a terminal in the extracted `PC-Multitool` directory.
 3. Run the included installer:
 
@@ -109,13 +109,13 @@ If the command is not found, check that `~/.local/bin` is in your `PATH`. You ca
 
 ### Windows
 
-Download either the Windows x64 ZIP or the setup executable from the [latest release](https://github.com/xad0/Plane-crazy-multitool/releases/latest). For the ZIP, extract it and run `PC-Gear-Calculator.exe`. The setup executable provides an alternative installation path.
+Download either the Windows x64 ZIP or the setup executable from the [v4.0.0 release page](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0). For the ZIP, extract it and run `PC-Gear-Calculator.exe`. The setup executable provides an alternative installation path.
 
 Windows SmartScreen may warn that the executable is unrecognized because the app is not code-signed.
 
 ### macOS
 
-Download the matching ZIP from the [latest release](https://github.com/xad0/Plane-crazy-multitool/releases/latest):
+Download the matching ZIP from the [v4.0.0 release page](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0):
 
 - **Intel Mac:** macOS x64
 - **Apple Silicon Mac:** macOS arm64
@@ -149,6 +149,6 @@ PolyForm Perimeter is **not an OSI-approved open-source licence**. The complete 
 ## Links
 
 - [Open the web app](https://xad0.github.io/Plane-crazy-multitool/)
-- [Latest stable release and downloads](https://github.com/xad0/Plane-crazy-multitool/releases/latest)
+- [Latest stable release and downloads](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0)
 - [All releases and changelogs](https://github.com/xad0/Plane-crazy-multitool/releases)
 - [Source code](https://github.com/xad0/Plane-crazy-multitool)
