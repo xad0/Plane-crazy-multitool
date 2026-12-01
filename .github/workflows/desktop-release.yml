@@ -124,6 +124,13 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Add legacy terminal downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p legacy-dist
+          gh release download v3.0.0 --repo "$GITHUB_REPOSITORY" --dir legacy-dist
+          cp legacy-dist/* dist/
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
