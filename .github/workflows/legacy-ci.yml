@@ -3,6 +3,7 @@ name: Terminal CI
 on:
   push:
     branches: ['**']
+  pull_request:
 
 permissions:
   contents: read
