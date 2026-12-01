@@ -10,7 +10,7 @@ Use the native desktop app, the original terminal interface, or the web app.
 [![Total downloads](https://img.shields.io/github/downloads/xad0/Plane-crazy-multitool/total)](https://github.com/xad0/Plane-crazy-multitool/releases)
 [![License](https://img.shields.io/badge/License-PolyForm_Perimeter_1.0.1-blue)](LICENSE)
 
-[**Desktop downloads**](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0) · [**Web app**](https://xad0.github.io/Plane-crazy-multitool/) · [**Terminal version**](legacy/README.md)
+[**All downloads (Desktop + Legacy)**](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0) · [**Web app**](https://xad0.github.io/Plane-crazy-multitool/) · [**Terminal guide**](legacy/README.md)
 
 <img src="docs/images/home.png" alt="PC Multitool desktop home screen with calculator tiles and 3D models" width="90%">
 
@@ -23,10 +23,10 @@ PC Multitool has three editions. They share the same purpose, but have separate 
 | Edition | Platforms | Best for | Get it |
 |---|---|---|---|
 | **Desktop (v4.x)** | Linux x86-64, Windows x86-64 | Main native app, graphical tools, 3D previews and dyno | [v4.0.0 downloads](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0) |
-| **Terminal (v3.x)** | Linux, Windows, macOS | Keyboard-driven terminal interface | [v3.0.0 downloads](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v3.0.0) · [Guide](legacy/README.md) |
+| **Terminal (v3.x, legacy)** | Linux, Windows, macOS | Keyboard-driven terminal interface | [Legacy downloads](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0) · [Guide](legacy/README.md) |
 | **Web** | Any modern browser | Quick calculations without installing anything | [Open the web app](https://xad0.github.io/Plane-crazy-multitool/) |
 
-The desktop app is the main edition going forward. The terminal app remains available as the v3.x legacy edition; it is not replaced by the desktop download. The web app is hosted separately and does not need a release download.
+The desktop app is the main edition going forward. The original v3.x terminal app remains available as a legacy edition. Its Linux, Windows and macOS packages are mirrored alongside the desktop downloads on the [v4.0.0 release page](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0); the original [v3.0.0 release](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v3.0.0) remains available too. The web app is hosted separately and does not need a release download.
 
 ## Desktop app
 
@@ -67,7 +67,7 @@ There is currently no v4 desktop build for macOS. Use the terminal edition or th
 
 The original Go terminal interface is kept under `legacy/` and its v3 release builds remain available. It includes the keyboard-driven calculator workflow, themes and configurable appearance.
 
-- Download the platform package from the [v3.0.0 release](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v3.0.0).
+- Download the platform package from the **Legacy terminal downloads** section of the [v4.0.0 release page](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0). The packages are the unchanged v3.0.0 builds.
 - Read the [terminal edition guide](legacy/README.md) for installation, updates and controls.
 
 Do not use the v4 desktop release for the terminal app; they are separate programs.
