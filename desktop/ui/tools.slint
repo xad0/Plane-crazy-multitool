@@ -1,0 +1,533 @@
+import { Theme } from "theme.slint";
+import { Store, Point } from "store.slint";
+import { Label, Button, ResultList, Field, Message, Input, Appear, Copyable, Confirm } from "widgets.slint";
+import { GearTool } from "gear.slint";
+import { Visual } from "visuals.slint";
+
+component Body inherits VerticalLayout {
+    // Bigger results when the tool has space to spare.
+    in property <bool> roomy: false;
+    padding: 14px;
+    spacing: 10px;
+    alignment: start;
+}
+
+component CrankTool inherits Body {
+    HorizontalLayout {
+        spacing: 6px;
+        for name[index] in ["Inline", "V", "Boxer"]: Button {
+            solid: true;
+            tint: Theme.hue(Store.hues[1]);
+            text: name;
+            selected: Store.crank-layout == index;
+            clicked => {
+                Store.crank-layout = index;
+                Store.crank-changed();
+            }
+        }
+    }
+    Field {
+        label: "Cylinders";
+        value <=> Store.crank-cylinders;
+        edited => { Store.crank-changed(); }
+    }
+    Message { text: Store.crank-message; }
+    ResultList {
+        rows: Store.crank-rows;
+        roomy: root.roomy;
+        copy-requested(v, n) => { Store.copy(v, "Crank " + n); }
+    }
+}
+
+component WheelTool inherits Body {
+    Field {
+        label: "Tire size";
+        value <=> Store.wheel-size;
+        edited => { Store.wheel-changed(); }
+    }
+    Message { text: Store.wheel-message; }
+    ResultList {
+        rows: Store.wheel-rows;
+        roomy: root.roomy;
+        copy-requested(v, n) => { Store.copy(v, "Wheel " + n); }
+    }
+}
+
+component DynoGraph inherits Rectangle {
+// Fills whatever it is given.
+    property <int> pointed: -1;
+    property <length> left: 52px;
+    property <length> plot-width: max(1px, self.width - self.left - 20px);
+    property <length> plot-height: max(1px, self.height - 34px);
+    // Height of the paths' own box, matching the shape of the root.
+    property <float> units: 1000 * (self.plot-height / self.plot-width);
+    Rectangle {
+        x: root.left;
+        y: 8px;
+        width: root.plot-width;
+        height: root.plot-height;
+        background: Theme.bg;
+        Path {
+            width: 100%;
+            height: 100%;
+            viewbox-width: 1000;
+            viewbox-height: root.units;
+            visible: Store.dyno-show-grid;
+            commands: Store.stretch(Store.dyno-grid, root.units);
+            stroke: Theme.border;
+            stroke-width: 1px;
+            fill: transparent;
+        }
+        // The kept run sits behind the current one.
+        Path {
+            x: 0px;
+            y: 0px;
+            width: root.plot-width;
+            height: root.plot-height;
+            viewbox-width: 1000;
+            viewbox-height: root.units;
+            commands: Store.stretch(Store.dyno-kept-curve, root.units);
+            stroke: Theme.muted;
+            stroke-width: 2px;
+            fill: transparent;
+        }
+        Rectangle {
+            property <bool> drawn: !Theme.motion;
+            x: 0px;
+            y: 0px;
+            width: self.drawn ? root.plot-width : 0px;
+            height: root.plot-height;
+            clip: true;
+            animate width { duration: Theme.motion ? 900ms : 0ms; easing: ease-in-out; }
+            Path {
+                x: 0px;
+                y: 0px;
+                width: root.plot-width;
+                height: root.plot-height;
+                viewbox-width: 1000;
+                viewbox-height: root.units;
+                commands: Store.stretch(Store.dyno-curve, root.units);
+                stroke: Theme.hue(Store.hues[3]);
+                stroke-width: Store.dyno-line == 0 ? 2px : Store.dyno-line == 2 ? 5px : 3px;
+                fill: transparent;
+            }
+            Timer {
+                interval: 200ms;
+                running: !parent.drawn;
+                triggered => { parent.drawn = true; }
+            }
+        }
+        for point[index] in Store.dyno-points: Rectangle {
+            visible: Store.dyno-show-points;
+            width: touch.has-hover ? 19px : 14px;
+            height: self.width;
+            border-radius: self.width / 2;
+            x: point.x * parent.width - self.width / 2;
+            y: (1 - point.y) * parent.height - self.height / 2;
+            background: Theme.text;
+            border-width: 2px;
+            border-color: Theme.hue(Store.hues[3]);
+            animate width { duration: Theme.quick; }
+            touch := TouchArea {
+                mouse-cursor: pointer;
+                changed has-hover => {
+                    if (self.has-hover) {
+                        root.pointed = index;
+                    } else if (root.pointed == index) {
+                        root.pointed = -1;
+                    }
+                }
+                clicked => { Store.copy(point.copy, "Dyno " + point.name); }
+            }
+        }
+        // Drawn after the points, so it is never under one.
+        if root.pointed >= 0 && root.pointed < Store.dyno-points.length: Rectangle {
+            property <Point> point: Store.dyno-points[root.pointed];
+            property <length> at-x: self.point.x * parent.width;
+            property <length> at-y: (1 - self.point.y) * parent.height;
+            width: tip.preferred-width + 16px;
+            height: 26px;
+            x: max(0px, min(parent.width - self.width, self.at-x - self.width / 2));
+            y: self.at-y > 40px ? self.at-y - 38px : self.at-y + 14px;
+            background: Theme.surface;
+            border-width: 1px;
+            border-radius: 6px;
+            border-color: Theme.hue(Store.hues[3]);
+            tip := Text {
+                text: parent.point.text;
+                color: Theme.text;
+                font-size: 12px;
+            }
+        }
+    }
+    for tick in Store.dyno-y-ticks: Text {
+        x: 0px;
+        y: 8px + (1 - tick.at) * root.plot-height - 8px;
+        width: root.left - 6px;
+        height: 16px;
+        text: tick.text;
+        color: Theme.muted;
+        font-size: 11px;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+    for tick in Store.dyno-x-ticks: Text {
+        x: root.left + tick.at * root.plot-width - 24px;
+        y: 12px + root.plot-height;
+        width: 48px;
+        height: 16px;
+        text: tick.text;
+        color: Theme.muted;
+        font-size: 11px;
+        horizontal-alignment: center;
+    }
+}
+
+// Wide: the graph takes the pane and the table sits beside it. Narrow: graph on top.
+component DynoTool inherits Rectangle {
+    property <bool> wide: self.width >= 700px;
+    property <length> side: 320px;
+    property <length> graph-height: root.wide ? max(120px, root.height - 76px) : max(240px, root.height * 0.55);
+
+    Flickable {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        content-height: max(self.height, root.wide ? table.preferred-height : root.graph-height + 50px + table.preferred-height);
+
+        picture := VerticalLayout {
+            x: 14px;
+            y: 14px;
+            width: (root.wide ? root.width - root.side : root.width) - 28px;
+            height: root.graph-height + 48px;
+            spacing: 10px;
+            HorizontalLayout {
+                spacing: 6px;
+                for name[index] in ["BHP vs RPM", "Torque vs SPS"]: Button {
+                    solid: true;
+                    tint: Theme.hue(Store.hues[3]);
+                    text: name;
+                    selected: Store.dyno-mode == index;
+                    clicked => {
+                        Store.dyno-mode = index;
+                        Store.dyno-mode-changed();
+                    }
+                }
+            }
+            legend := Label {
+                text: Store.dyno-x-range == "" ? "Enter SPS and torque to draw the graph."
+                    : Store.dyno-y-range + " against " + Store.dyno-x-range
+                    + (Store.dyno-kept-name == "" ? "" : " · grey: " + Store.dyno-kept-name);
+                overflow: elide;
+            }
+            graph := DynoGraph { height: root.graph-height - 10px; }
+        }
+        table := VerticalLayout {
+            x: root.wide ? root.width - root.side : 0px;
+            y: root.wide ? 0px : root.graph-height + 50px;
+            width: root.wide ? root.side : root.width;
+            height: self.preferred-height;
+            padding: 14px;
+            spacing: 10px;
+            ResultList {
+                rows: Store.dyno-peaks;
+                copy-requested(v, n) => { Store.copy(v, "Dyno " + n); }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                Label { text: "SPS"; horizontal-stretch: 1; }
+                Label { text: "Torque"; horizontal-stretch: 1; }
+                Rectangle { width: 36px; }
+            }
+            for item[index] in Store.dyno-inputs: HorizontalLayout {
+                spacing: 6px;
+                sps := Input {
+                    value: item.sps;
+                    name: "SPS";
+                    steps: true;
+                    edited(v) => { Store.dyno-edited(index, v, torque.value); }
+                }
+                torque := Input {
+                    value: item.torque;
+                    name: "Torque";
+                    steps: true;
+                    edited(v) => { Store.dyno-edited(index, sps.value, v); }
+                }
+                Button {
+                    solid: true;
+                    tint: Theme.hue(3);
+                    text: "×";
+                    width: 36px;
+                    clicked => { Store.dyno-remove(index); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                Button {
+                    solid: true;
+                    tint: Theme.hue(0);
+                    text: "+ Row";
+                    clicked => { Store.dyno-add(); }
+                }
+                Button {
+                    solid: true;
+                    tint: Theme.hue(1);
+                    text: "Paste";
+                    clicked => { Store.dyno-paste(); }
+                }
+                Confirm {
+                    label: "Clear";
+                    confirmed => { Store.dyno-clear(); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                Button {
+                    solid: true;
+                    tint: Theme.hue(2);
+                    text: "Keep to compare";
+                    clicked => { Store.dyno-keep(); }
+                }
+                if Store.dyno-kept-name != "": Button {
+                    solid: true;
+                    tint: Theme.hue(3);
+                    text: "Stop comparing";
+                    clicked => { Store.dyno-forget(); }
+                }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                Button {
+                    solid: true;
+                    tint: Theme.hue(4);
+                    text: "Copy table";
+                    clicked => { Store.dyno-copy-table(); }
+                }
+                Button {
+                    solid: true;
+                    tint: Theme.hue(5);
+                    text: "Save PNG";
+                    clicked => {
+                        Store.dyno-save-picture(legend.absolute-position.x - 8px, legend.absolute-position.y - 8px,
+                            graph.width + 16px, graph.absolute-position.y + graph.height - legend.absolute-position.y + 16px);
+                    }
+                }
+            }
+        }
+    }
+}
+
+component PistonTool inherits Body {
+    Field {
+        label: "Crank distance";
+        value <=> Store.piston-distance;
+        edited => { Store.piston-changed(); }
+    }
+    Field {
+        label: "Amount of pistons";
+        value <=> Store.piston-count;
+        edited => { Store.piston-changed(); }
+    }
+    Field {
+        label: "Value";
+        value <=> Store.piston-value;
+        edited => { Store.piston-changed(); }
+    }
+    Message { text: Store.piston-message; }
+    ResultList {
+        rows: Store.piston-rows;
+        roomy: root.roomy;
+        copy-requested(v, n) => { Store.copy(v, "Piston " + n); }
+    }
+}
+
+component TrainTool inherits Body {
+    HorizontalLayout {
+        spacing: 10px;
+        Field { label: "Driver teeth"; value <=> Store.train-a; edited => { Store.train-changed(); } }
+        Field { label: "Driven teeth"; value <=> Store.train-b; edited => { Store.train-changed(); } }
+    }
+    HorizontalLayout {
+        spacing: 10px;
+        Field { label: "2nd driver (optional)"; value <=> Store.train-c; edited => { Store.train-changed(); } }
+        Field { label: "2nd driven (optional)"; value <=> Store.train-d; edited => { Store.train-changed(); } }
+    }
+    Message { text: Store.train-message; }
+    ResultList {
+        rows: Store.train-rows;
+        roomy: root.roomy;
+        copy-requested(v, n) => { Store.copy(v, "Train " + n); }
+    }
+}
+
+component ReverseTool inherits Body {
+    Field {
+        label: "Ratio you want (driven / driver)";
+        value <=> Store.reverse-ratio;
+        edited => { Store.reverse-changed(); }
+    }
+    Field {
+        label: "Driver teeth (blank = smallest)";
+        value <=> Store.reverse-input;
+        edited => { Store.reverse-changed(); }
+    }
+    Field {
+        label: "Middle gear teeth (blank = 4)";
+        value <=> Store.reverse-middle;
+        edited => { Store.reverse-changed(); }
+    }
+    Message { text: Store.reverse-message; }
+    if Store.reverse-picks.length > 0: HorizontalLayout {
+        spacing: 4px;
+        for heading in ["Driver", "Middle", "Driven", "Ratio"]: Label {
+            text: heading;
+            horizontal-alignment: right;
+            horizontal-stretch: 1;
+            preferred-width: 0px;
+        }
+    }
+    for pick[row] in Store.reverse-picks: HorizontalLayout {
+        spacing: 4px;
+        for number[column] in [pick.driver, pick.middle, pick.driven, pick.ratio]: Copyable {
+            text: number;
+            copy: number;
+            accented: row == 0;
+            preferred-width: 0px;
+            min-height: root.roomy ? (row == 0 ? 40px : 28px) : 22px;
+            font-size: !root.roomy ? 13px : row == 0 ? 24px : 16px;
+            copy-requested(v) => { Store.copy(v, "Reverse " + ["driver", "middle", "driven", "ratio"][column]); }
+        }
+    }
+    ResultList {
+        rows: Store.reverse-rows;
+        roomy: root.roomy;
+        copy-requested(v, n) => { Store.copy(v, "Reverse " + n); }
+    }
+}
+
+// One tool in the workspace: a rounded pane with a title line.
+export component Tile inherits Rectangle {
+    in property <int> tool;
+    in property <bool> bare: false;
+    // Dragging by the title, in window coordinates.
+    callback grabbed(length, length);
+    callback dragged(length, length);
+    callback released(bool);
+    // The simple tools get a moving picture that takes the spare space.
+    property <bool> pictured: (root.tool == 1 || root.tool == 2 || root.tool >= 4) && Store.pictures[root.tool];
+    // Short tiles put it beside the form sooner, as there is no room underneath.
+    property <bool> side: root.pictured && (root.width >= 640px || (root.width >= 540px && root.height < 560px));
+    property <bool> roomy: root.side && root.height >= 520px;
+    property <length> body-height: max(0px, root.height - 29px);
+    property <length> form-width: root.side ? max(300px, min(560px, root.width * 0.42)) : root.width;
+    // Reported by the form, which only exists for some tools.
+    property <length> form-height;
+    property <length> below: root.pictured && !root.side ? root.body-height - root.form-height - 12px : 0px;
+    property <bool> under: root.below >= 150px;
+
+    background: Theme.surface;
+    clip: true;
+    border-radius: root.bare ? 0px : 10px;
+    border-width: root.bare ? 0px : 1px;
+    border-color: hover.has-hover ? Theme.hue(Store.hues[root.tool]) : Theme.border;
+    animate border-color { duration: Theme.slow; easing: ease-out; }
+
+    hover := TouchArea {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+
+        header := HorizontalLayout {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: 28px;
+            padding-left: 12px;
+            Rectangle {
+                horizontal-stretch: 1;
+                Text {
+                    x: 0px;
+                    width: parent.width;
+                    height: parent.height;
+                    text: Store.names[root.tool];
+                    color: Theme.hue(Store.hues[root.tool]);
+                    font-weight: 700;
+                    vertical-alignment: center;
+                }
+                grip := TouchArea {
+                    enabled: !root.bare;
+                    mouse-cursor: root.bare ? default : move;
+                    pointer-event(event) => {
+                        if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                            root.grabbed(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                        } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                            root.released(true);
+                        } else if (event.kind == PointerEventKind.cancel) {
+                            root.released(false);
+                        }
+                    }
+                    moved => {
+                        if (self.pressed) {
+                            root.dragged(self.absolute-position.x + self.mouse-x, self.absolute-position.y + self.mouse-y);
+                        }
+                    }
+                }
+            }
+            if !root.bare: Button { text: "<"; width: 28px; clicked => { Store.move-tool(root.tool, -1); } }
+            if !root.bare: Button { text: ">"; width: 28px; clicked => { Store.move-tool(root.tool, 1); } }
+            if !root.bare: Button { text: "×"; width: 28px; clicked => { Store.toggle-tool(root.tool); } }
+        }
+        // The title line sweeps across when the tile appears.
+        Appear {
+            x: 0px;
+            y: 27px;
+            width: root.width;
+            height: 2px;
+            Rectangle { background: Theme.hue(Store.hues[root.tool]); }
+        }
+
+        // The gear tool arranges itself to the space and never scrolls as a whole.
+        if root.tool == 0: GearTool {
+            x: 0px;
+            y: 29px;
+            width: root.width;
+            height: root.body-height;
+        }
+        if root.tool == 3: DynoTool {
+            x: 0px;
+            y: 29px;
+            width: root.width;
+            height: root.body-height;
+        }
+        if root.tool != 0 && root.tool != 3: Flickable {
+            x: 0px;
+            y: 29px;
+            width: root.form-width;
+            height: root.under ? root.body-height - root.below : root.body-height;
+            content-height: max(self.height, content.preferred-height);
+            content := VerticalLayout {
+                x: 0px;
+                y: 0px;
+                width: root.form-width;
+                height: self.preferred-height;
+                alignment: start;
+                init => { root.form-height = self.preferred-height; }
+                changed preferred-height => { root.form-height = self.preferred-height; }
+                if root.tool == 1: CrankTool { roomy: root.roomy; }
+                if root.tool == 2: WheelTool { roomy: root.roomy; }
+                if root.tool == 4: PistonTool { roomy: root.roomy; }
+                if root.tool == 5: TrainTool { roomy: root.roomy; }
+                if root.tool == 6: ReverseTool { roomy: root.roomy; }
+            }
+        }
+        if root.side || root.under: Visual {
+            tool: root.tool;
+            x: root.side ? root.form-width : 12px;
+            y: root.side ? 41px : 29px + root.body-height - root.below;
+            width: root.side ? root.width - root.form-width - 12px : root.width - 24px;
+            height: root.side ? max(0px, root.height - 53px) : max(0px, root.below - 12px);
+        }
+    }
+}

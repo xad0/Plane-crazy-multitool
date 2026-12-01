@@ -1,0 +1,406 @@
+import { Theme } from "theme.slint";
+import { Store, TileRect, Border } from "store.slint";
+import { Label, Button, Field, Toggle, Confirm } from "widgets.slint";
+import { Tile } from "tools.slint";
+
+// One tool on Home. It stays alive while closed, so it can glide, pop in and fade out.
+component Slot inherits Rectangle {
+    in property <int> tool;
+    in property <int> place;
+    in property <bool> ready;
+    in property <bool> held;
+    // A border is being dragged: the tile follows the pointer without gliding.
+    in property <bool> instant;
+    // Where the tile belongs.
+    in property <TileRect> to;
+    callback grabbed(length, length);
+    callback dragged(length, length);
+    callback released(bool);
+    property <bool> shown: root.ready && root.place >= 0;
+    property <float> pop: self.shown ? 1 : 0.82;
+
+    // The place glides and the pop scales, each animated once. Animating the
+    // result of both restarted the glide on every frame.
+    property <length> left: root.to.x;
+    property <length> top: root.to.y;
+    property <length> wide: root.to.width;
+    property <length> tall: root.to.height;
+    animate left, top, wide, tall { duration: root.instant ? 0ms : Theme.glide; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+    x: root.left + root.wide * (1 - root.pop) / 2;
+    y: root.top + root.tall * (1 - root.pop) / 2;
+    width: root.wide * root.pop;
+    height: root.tall * root.pop;
+    opacity: root.shown ? 1 : 0;
+    visible: self.opacity > 0;
+    animate pop { duration: Theme.glide; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+    animate opacity { duration: Theme.quick * 2; easing: ease-out; }
+
+    Tile {
+        tool: root.tool;
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        grabbed(x, y) => { root.grabbed(x, y); }
+        dragged(x, y) => { root.dragged(x, y); }
+        released(keep) => { root.released(keep); }
+    }
+    if root.held: Rectangle {
+        border-radius: 10px;
+        border-width: 2px;
+        border-color: Theme.accent;
+        background: Theme.accent.with-alpha(0.12);
+    }
+}
+
+// The strip between two tiles, dragged to resize them.
+component Handle inherits Rectangle {
+    in property <Border> at;
+    // How far the pointer is from where it was pressed.
+    callback pulled(length);
+    callback began();
+    callback ended(bool);
+    property <length> from;
+    x: root.at.x;
+    y: root.at.y;
+    width: root.at.width;
+    height: root.at.height;
+    visible: root.at.width > 0px;
+    Rectangle {
+        x: root.at.row ? (parent.width - self.width) / 2 : 0px;
+        y: root.at.row ? 0px : (parent.height - self.height) / 2;
+        width: root.at.row ? 3px : parent.width;
+        height: root.at.row ? parent.height : 3px;
+        border-radius: 1.5px;
+        background: Theme.accent;
+        opacity: touch.has-hover || touch.pressed ? 1 : 0;
+        animate opacity { duration: Theme.quick; }
+    }
+    touch := TouchArea {
+        mouse-cursor: root.at.row ? col-resize : row-resize;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                // Page coordinates, because the handle moves under the pointer.
+                root.from = root.at.row ? root.x + self.mouse-x : root.y + self.mouse-y;
+                root.began();
+            } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                root.ended(true);
+            } else if (event.kind == PointerEventKind.cancel) {
+                root.ended(false);
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.pulled((root.at.row ? root.x + self.mouse-x : root.y + self.mouse-y) - root.from);
+            }
+        }
+    }
+}
+
+// Tiles are placed by arithmetic (in Rust), not by a layout, so sizes cannot feed back into each other.
+export component Workspace inherits Flickable {
+    property <int> count: Store.tiles.length;
+    property <bool> ready: !Theme.motion;
+    // The tool being dragged, where it was picked up and where the pointer is, on the page.
+    property <int> from: -1;
+    property <length> start-x;
+    property <length> start-y;
+    property <length> at-x;
+    property <length> at-y;
+    // A click is not a drag.
+    property <bool> dragging: false;
+    // The border being dragged, and the layout that would result.
+    property <int> sizing: -1;
+    property <string> trial;
+    property <string> shown: self.trial != "" ? self.trial : Store.layout;
+    property <length> page: Store.tile-rect(root.shown, Store.tiles, -1, self.width, self.height, -1, 0px, 0px).height;
+
+    content-height: max(self.height, self.page);
+    // Only the wheel scrolls, so dragging a tile is never taken for scrolling.
+    interactive: false;
+
+    init => { Store.rearranging = false; }
+    changed dragging => { Store.rearranging = self.dragging; }
+    changed sizing => { Store.rearranging = self.sizing >= 0; }
+
+    function grab(tool: int, x: length, y: length) {
+        self.from = tool;
+        self.start-x = x;
+        self.start-y = y;
+        self.at-x = x;
+        self.at-y = y;
+        self.dragging = false;
+    }
+    function drag(x: length, y: length) {
+        if (self.from >= 0) {
+            self.at-x = x;
+            self.at-y = y;
+            if (abs((x - self.start-x) / 1px) + abs((y - self.start-y) / 1px) > 12) {
+                self.dragging = true;
+            }
+        }
+    }
+    function release(keep: bool) {
+        if (keep && self.from >= 0 && self.dragging) {
+            Store.drop-at(self.from, self.width, self.height, self.at-x, self.at-y);
+        }
+        self.from = -1;
+        self.dragging = false;
+    }
+    // The tool whose tile is under a point of the page, or -1.
+    pure function tool-at(x: length, y: length, tool: int) -> bool {
+        return Store.slots[tool] >= 0
+            && x >= Store.tile-rect(root.shown, Store.tiles, tool, self.width, self.height, -1, 0px, 0px).x
+            && y >= Store.tile-rect(root.shown, Store.tiles, tool, self.width, self.height, -1, 0px, 0px).y
+            && x <= Store.tile-rect(root.shown, Store.tiles, tool, self.width, self.height, -1, 0px, 0px).x
+                + Store.tile-rect(root.shown, Store.tiles, tool, self.width, self.height, -1, 0px, 0px).width
+            && y <= Store.tile-rect(root.shown, Store.tiles, tool, self.width, self.height, -1, 0px, 0px).y
+                + Store.tile-rect(root.shown, Store.tiles, tool, self.width, self.height, -1, 0px, 0px).height;
+    }
+    pure function under(x: length, y: length) -> int {
+        return self.tool-at(x, y, 0) ? 0 : self.tool-at(x, y, 1) ? 1 : self.tool-at(x, y, 2) ? 2
+            : self.tool-at(x, y, 3) ? 3 : self.tool-at(x, y, 4) ? 4 : self.tool-at(x, y, 5) ? 5
+            : self.tool-at(x, y, 6) ? 6 : -1;
+    }
+
+    Timer {
+        interval: 30ms;
+        running: !root.ready;
+        triggered => { root.ready = true; }
+    }
+
+    if root.count == 0: Label {
+        width: parent.width;
+        height: 200px;
+        text: "No tools open.";
+        horizontal-alignment: center;
+    }
+
+    for place[tool] in Store.slots: Slot {
+        property <TileRect> now: Store.tile-rect(root.shown, Store.tiles, tool, root.width, root.height,
+            root.dragging ? root.from : -1, root.at-x, root.at-y);
+        // Remembers the last place, so a closing tile fades where it was.
+        property <TileRect> last;
+        init => {
+            if (place >= 0) {
+                self.last = self.now;
+            }
+        }
+        changed now => {
+            if (place >= 0) {
+                self.last = self.now;
+            }
+        }
+        tool: tool;
+        place: place;
+        ready: root.ready;
+        held: root.dragging && root.from == tool;
+        instant: root.sizing >= 0;
+        to: place >= 0 ? self.now : self.last;
+        // Window coordinates become page coordinates.
+        grabbed(x, y) => { root.grab(tool, x - root.absolute-position.x, y - root.absolute-position.y - root.content-y); }
+        dragged(x, y) => { root.drag(x - root.absolute-position.x, y - root.absolute-position.y - root.content-y); }
+        released(keep) => { root.release(keep); }
+    }
+
+    // Seven tools make at most six borders. A fixed set, so a handle is not
+    // rebuilt while it is being dragged.
+    for number in 6: Handle {
+        at: Store.border(root.shown, Store.tiles, number, root.width, root.height);
+        began => {
+            root.trial = "";
+            root.sizing = number;
+        }
+        pulled(by) => {
+            root.trial = Store.resized(Store.layout, Store.tiles, number, root.width, root.height, by);
+        }
+        ended(keep) => {
+            if (keep && root.trial != "") {
+                Store.keep-layout(root.trial);
+            }
+            root.trial = "";
+            root.sizing = -1;
+        }
+    }
+
+    // Alt + drag picks a tile up from anywhere on it.
+    if Store.alt-down: TouchArea {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.content-height;
+        mouse-cursor: move;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.grab(root.under(self.mouse-x, self.mouse-y), self.mouse-x, self.mouse-y);
+            } else if (event.button == PointerEventButton.left && event.kind == PointerEventKind.up) {
+                root.release(true);
+            } else if (event.kind == PointerEventKind.cancel) {
+                root.release(false);
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.drag(self.mouse-x, self.mouse-y);
+            }
+        }
+    }
+}
+
+component Heading inherits Text {
+    color: Theme.text;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+// The picker. Choosing keeps you here; "Done" shows your layout.
+export component Picker inherits Flickable {
+    content-height: max(self.height, menu.preferred-height + 40px);
+    menu := VerticalLayout {
+        x: max(16px, (root.width - self.width) / 2);
+        y: 24px;
+        width: min(root.width - 32px, 520px);
+        height: self.preferred-height;
+        spacing: 2px;
+
+        Text { text: "PC MULTITOOL"; color: Theme.accent; font-weight: 700; }
+        Text { text: "Choose what stays on your home screen. Drag a tile by its title (or Alt + drag) to the side, top or bottom of another; drop on the middle to swap, or on the screen edge to span it."; color: Theme.muted; wrap: word-wrap; }
+        Rectangle { height: 14px; }
+        for name[index] in Store.names: Toggle {
+            name: name;
+            on: Store.open[index];
+            tint: Theme.hue(Store.hues[index]);
+            clicked => {
+                Store.editing = true;
+                Store.toggle-tool(index);
+            }
+        }
+        Rectangle { height: 14px; }
+        Heading { text: "Saved layouts"; }
+        Label { text: "Keeps the open tools and where they sit. The same name replaces."; wrap: word-wrap; }
+        Field {
+            label: "Layout name";
+            numeric: false;
+            value <=> Store.layout-name;
+        }
+        Button {
+            solid: true;
+            text: "Save this layout";
+            clicked => { Store.layout-save(); }
+        }
+        for name[index] in Store.layouts: HorizontalLayout {
+            spacing: 6px;
+            Button {
+                solid: true;
+                horizontal-stretch: 4;
+                tint: Theme.hue(0);
+                text: name;
+                clicked => { Store.layout-apply(index); }
+            }
+            Confirm {
+                label: "Delete";
+                confirmed => { Store.layout-delete(index); }
+            }
+        }
+        Rectangle { height: 14px; }
+        if Store.layout != "": Button {
+            solid: true;
+            tint: Theme.hue(1);
+            text: "Back to the automatic arrangement";
+            clicked => { Store.reset-layout(); }
+        }
+        if Store.tiles.length > 0: Button {
+            solid: true;
+            text: "Done";
+            selected: true;
+            clicked => { Store.editing = false; }
+        }
+    }
+}
+
+// Opens one tool on its own, leaving the home screen as it is.
+export component ToolsMenu inherits Flickable {
+    content-height: max(self.height, menu.preferred-height + 40px);
+    menu := VerticalLayout {
+        x: max(16px, (root.width - self.width) / 2);
+        y: 24px;
+        width: min(root.width - 32px, 520px);
+        height: self.preferred-height;
+        spacing: 2px;
+
+        Text { text: "TOOLS"; color: Theme.accent; font-weight: 700; }
+        Text { text: "Open a tool"; color: Theme.muted; }
+        Rectangle { height: 14px; }
+        for name[index] in Store.names: Button {
+            align-left: true;
+            text: name;
+            tint: Theme.hue(Store.hues[index]);
+            clicked => {
+                Store.solo = index;
+                Store.screen = 1;
+            }
+        }
+    }
+}
+
+export component Builds inherits Flickable {
+    content-height: max(self.height, content.preferred-height);
+    content := VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: min(root.width, 640px);
+        height: self.preferred-height;
+        padding: 16px;
+        spacing: 8px;
+        alignment: start;
+
+        Heading { text: "Saved builds"; }
+        Label { text: "Saves the current tool inputs and dyno data; the same name replaces. Compare draws a saved run behind the current one on the dyno."; wrap: word-wrap; }
+        Field {
+            label: "Build name";
+            numeric: false;
+            value <=> Store.build-name;
+        }
+        Button {
+            solid: true;
+            text: "Save current build";
+            clicked => { Store.build-save(); }
+        }
+        // The name gets its own line, so it stays readable in a narrow window.
+        for name[index] in Store.builds: VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: name;
+                color: Theme.text;
+                font-weight: 700;
+                overflow: elide;
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                Button {
+                    solid: true;
+                    tint: Theme.hue(0);
+                    text: "Load";
+                    clicked => { Store.build-load(index); }
+                }
+                Button {
+                    solid: true;
+                    tint: Theme.hue(1);
+                    selected: Store.pinned[index];
+                    text: Store.pinned[index] ? "\u{f005}  Pinned" : "\u{f006}  Pin";
+                    clicked => { Store.build-pin(index); }
+                }
+                Button {
+                    solid: true;
+                    tint: Theme.hue(2);
+                    text: "Compare";
+                    clicked => { Store.build-compare(index); }
+                }
+                Confirm {
+                    label: "Delete";
+                    confirmed => { Store.build-delete(index); }
+                }
+            }
+        }
+    }
+}

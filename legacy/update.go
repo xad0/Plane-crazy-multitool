@@ -434,23 +434,36 @@ func fetchReleasePages(client *http.Client, endpoint string) ([]githubRelease, e
 	return all, nil
 }
 
+// legacyReleases drops v4 and later: those are the Rust desktop app, which the
+// terminal updater cannot install.
+func legacyReleases(releases []githubRelease) []githubRelease {
+	kept := make([]githubRelease, 0, len(releases))
+	for _, release := range releases {
+		if version, ok := parseVersion(release.TagName); ok && version.major >= 4 {
+			continue
+		}
+		kept = append(kept, release)
+	}
+	return kept
+}
+
 func fetchReleaseList() ([]githubRelease, error) {
 	cached, fresh, stale := loadReleaseCache("releases.json")
 	if fresh {
-		return cached, nil
+		return legacyReleases(cached), nil
 	}
 
 	client := &http.Client{Timeout: 10 * time.Second}
 	releases, err := fetchReleasePages(client, releasesAPI)
 	if err != nil {
 		if len(stale) > 0 {
-			return stale, nil
+			return legacyReleases(stale), nil
 		}
 		return nil, err
 	}
 
 	saveReleaseCache("releases.json", releases)
-	return releases, nil
+	return legacyReleases(releases), nil
 }
 
 func isPrereleaseVersion(version string) bool {

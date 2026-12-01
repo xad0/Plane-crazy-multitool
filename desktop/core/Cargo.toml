@@ -1,0 +1,10 @@
+[package]
+name = "pc-multitool-core"
+version = "4.0.0"
+license-file = "../../LICENSE"
+edition = "2024"
+rust-version = "1.92"
+description = "UI-independent calculations for PC Multitool"
+publish = false
+
+[dependencies]

@@ -1,0 +1,31 @@
+// Palettes match the terminal app.
+// Themes: 0 Latte, 1 Frappé, 2 Macchiato, 3 Mocha, 4 Nord, 5 Gruvbox, 6 Solid.
+// Accents: 0 green, 1 blue, 2 purple, 3 red, 4 orange, 5 cyan, 6 pink.
+export global Theme {
+    in-out property <int> index: 3;
+    in-out property <int> accent-index: 0;
+    // Off stops every transition and moving picture.
+    in-out property <bool> motion: true;
+    out property <duration> quick: motion ? 140ms : 0ms;
+    // Tiles moving to a new place.
+    out property <duration> glide: motion ? 220ms : 0ms;
+    out property <duration> slow: motion ? 420ms : 0ms;
+
+    // The light theme needs darker hues to stay readable.
+    public pure function hue(i: int) -> color {
+        if (self.index == 0) {
+            return i == 1 ? #1e66f5 : i == 2 ? #8839ef : i == 3 ? #d20f39 : i == 4 ? #fe640b : i == 5 ? #04a5e5 : i == 6 ? #ea76cb : #40a02b;
+        }
+        return i == 1 ? #89b4fa : i == 2 ? #cba6f7 : i == 3 ? #f38ba8 : i == 4 ? #fab387 : i == 5 ? #89dceb : i == 6 ? #f5c2e7 : #a6e3a1;
+    }
+
+    out property <color> bg: index == 0 ? #eff1f5 : index == 1 ? #303446 : index == 2 ? #24273a : index == 4 ? #2e3440 : index == 5 ? #1d2021 : index == 6 ? #080808 : #11111b;
+    out property <color> surface: index == 0 ? #e6e9ef : index == 1 ? #292c3c : index == 2 ? #1e2030 : index == 4 ? #3b4252 : index == 5 ? #282828 : index == 6 ? #101010 : #181825;
+    out property <color> panel: index == 0 ? #ccd0da : index == 1 ? #414559 : index == 2 ? #363a4f : index == 4 ? #434c5e : index == 5 ? #3c3836 : index == 6 ? #151515 : #1e1e2e;
+    out property <color> text: index == 0 ? #4c4f69 : index == 1 ? #c6d0f5 : index == 2 ? #cad3f5 : index == 4 ? #eceff4 : index == 5 ? #ebdbb2 : index == 6 ? #eeeeee : #cdd6f4;
+    out property <color> muted: index == 0 ? #6c6f85 : index == 1 ? #a5adce : index == 2 ? #a5adcb : index == 4 ? #88c0d0 : index == 5 ? #a89984 : index == 6 ? #777777 : #7f849c;
+    out property <color> border: index == 0 ? #9ca0b0 : index == 1 ? #737994 : index == 2 ? #6e738d : index == 4 ? #4c566a : index == 5 ? #504945 : index == 6 ? #303030 : #45475a;
+    out property <color> accent: self.hue(self.accent-index);
+    out property <color> on-accent: index == 0 ? #ffffff : #11111b;
+    out property <color> warn: index == 0 ? #df8e1d : #f9e2af;
+}

@@ -1,0 +1,286 @@
+import { Theme } from "theme.slint";
+import { Store } from "store.slint";
+import { Label, Button, Copyable, Field, ResultList, Message, Input, Toggle } from "widgets.slint";
+
+component Title inherits Text {
+    color: Theme.accent;
+    font-weight: 700;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+// Shows as many rows as fit. The wheel or the arrows move through the rest.
+component Chart inherits Rectangle {
+    property <length> line: Store.chart-size == 0 ? 18px : Store.chart-size == 2 ? 24px : 20px;
+    property <length> top: 100px;
+    property <int> fit: max(1, floor((self.height - self.top) / self.line));
+    property <int> total: Store.reference-rows.length;
+    property <int> offset: 0;
+    property <int> first: max(0, min(self.offset, self.total - self.fit));
+    property <int> shown: Store.columns[0] && self.width < 300px ? 4 : 6;
+    property <[int]> tints: [0, 1, 5, 4, 0, 2];
+    property <length> column: self.width / max(1, self.count-before(root.shown));
+    clip: true;
+
+    // Number of switched-on columns before index i.
+    pure function count-before(i: int) -> int {
+        return (i > 0 && Store.columns[0] ? 1 : 0) + (i > 1 && Store.columns[1] ? 1 : 0)
+            + (i > 2 && Store.columns[2] ? 1 : 0) + (i > 3 && Store.columns[3] ? 1 : 0)
+            + (i > 4 && Store.columns[4] ? 1 : 0) + (i > 5 && Store.columns[5] ? 1 : 0);
+    }
+    pure function slot(i: int) -> int {
+        return self.count-before(i);
+    }
+
+    function step-by(by: int) {
+        self.offset = max(0, min(self.first + by, self.total - self.fit));
+    }
+
+    TouchArea {
+        scroll-event(event) => {
+            root.step-by(event.delta-y > 0 ? -3 : 3);
+            accept
+        }
+    }
+    // Header pieces are placed by hand so they cannot squash or drift from the columns.
+    Title { x: 0px; y: 0px; width: parent.width - 64px; height: 28px; text: "REFERENCE"; color: Theme.hue(1); }
+    Button { x: parent.width - 60px; y: 0px; width: 28px; height: 28px; text: "↑"; clicked => { root.step-by(-root.fit); } }
+    Button { x: parent.width - 28px; y: 0px; width: 28px; height: 28px; text: "↓"; clicked => { root.step-by(root.fit); } }
+
+    Label { x: 0px; y: 36px; width: 40px; height: 28px; text: "From"; }
+    Input {
+        x: 44px;
+        y: 36px;
+        width: 64px;
+        name: "Smallest gear";
+        steps: true;
+        value <=> Store.reference-min;
+        edited => { Store.reference-changed(); }
+    }
+    Label { x: 118px; y: 36px; width: 20px; height: 28px; text: "to"; }
+    Input {
+        x: 142px;
+        y: 36px;
+        width: 64px;
+        name: "Largest gear";
+        steps: true;
+        value <=> Store.reference-max;
+        edited => { Store.reference-changed(); }
+    }
+
+    for heading[i] in ["Teeth", "Full", "Half", "Offset", "Value", "Comp"]: Text {
+        visible: Store.columns[i] && i < root.shown;
+        // Position among the visible columns only.
+        x: root.slot(i) * root.column + 4px;
+        y: 74px;
+        width: root.column - 8px;
+        height: 18px;
+        text: heading;
+        color: Theme.hue(root.tints[i]);
+        font-weight: 700;
+        horizontal-alignment: right;
+        overflow: elide;
+    }
+    Rectangle { x: 0px; y: 95px; width: parent.width; height: 1px; background: Theme.hue(1); }
+    for item[n] in Store.reference-rows: Rectangle {
+        visible: n >= root.first && n < root.first + root.fit;
+        x: 0px;
+        y: root.top + (n - root.first) * root.line;
+        width: root.width;
+        height: root.line;
+        background: item.teeth == Store.gear-teeth ? Theme.accent.with-alpha(0.22) : mod(n, 2) == 0 ? Theme.panel.with-alpha(0.35) : transparent;
+        for cell[i] in [item.teeth, item.full, item.half, item.offset, item.value, item.compressors]: Copyable {
+            visible: Store.columns[i] && i < root.shown;
+            x: root.slot(i) * root.column;
+            y: 0px;
+            width: root.column;
+            height: root.line;
+            min-height: 0px;
+            font-size: Store.chart-size == 0 ? 11px : Store.chart-size == 2 ? 14px : 12px;
+            accented: i == 4;
+            text: cell;
+            copy: cell;
+            copy-requested(v) => {
+                Store.copy(v, item.teeth + " teeth: " + ["teeth", "full angle", "half angle", "offset", "value", "compressors"][i]);
+            }
+        }
+    }
+}
+
+component Calculator inherits VerticalLayout {
+    spacing: 6px;
+    alignment: start;
+    Title { text: "CALCULATOR"; color: Theme.hue(4); }
+    HorizontalLayout {
+        spacing: 8px;
+        Field {
+            label: "Teeth";
+            value <=> Store.gear-teeth;
+            edited => { Store.gear-changed(); }
+        }
+        Field {
+            label: "Compressors";
+            value <=> Store.gear-compressors;
+            enabled: !Store.gear-auto;
+            edited => { Store.gear-changed(); }
+        }
+    }
+    Toggle {
+        name: "Automatic compressors";
+        on: Store.gear-auto;
+        clicked => {
+            Store.gear-auto = !Store.gear-auto;
+            Store.gear-changed();
+        }
+    }
+    ResultList {
+        rows: Store.gear-rows;
+        copy-requested(v, n) => { Store.copy(v, "Gear " + n); }
+    }
+    Message { text: Store.gear-message; }
+}
+
+// Small at rest, grows while hovered. The wheel zooms, a right-button pull orbits it in 3D.
+component Drawing inherits Rectangle {
+    property <float> zoom: 1;
+    property <bool> turning: false;
+    property <length> last-x;
+    property <length> last-y;
+    // Locked, it stays enlarged unless Settings says otherwise.
+    property <bool> big: touch.has-hover || lock-button.hovered || self.turning || (self.locked && !Store.gear-zoom-out);
+    property <float> held-zoom: Store.poses[0].zoom;
+    property <float> enlarged: self.locked ? self.held-zoom : self.zoom;
+    property <length> full: max(0px, min(self.width, self.height));
+    // Enlarged, it may spill past its own column, behind the chart and calculator.
+    in property <length> reach: 0px;
+    property <length> large: max(self.full, self.reach);
+    property <bool> locked: Store.poses[0].locked;
+    // The picture is redrawn once the size settles, not on every step of a glide.
+    property <length> render-size;
+    // A very large drawing is stretched past this size: drawing it costs time.
+    property <length> wanted: min(1200px, dial.width);
+    init => { self.render-size = self.wanted; }
+
+    dial := Rectangle {
+        width: root.big ? root.large * root.enlarged : root.full * 0.55;
+        height: self.width;
+        x: (root.width - self.width) / 2;
+        y: (root.height - self.height) / 2;
+        animate width, height, x, y { duration: 140ms; easing: ease-out; }
+        changed width => { settle.restart(); }
+        settle := Timer {
+            interval: 90ms;
+            running: root.render-size != root.wanted;
+            triggered => { root.render-size = root.wanted; }
+        }
+        Image {
+            width: 100%;
+            height: 100%;
+            // Plain white would vanish on the light theme.
+            source: Store.scene(0, [Store.number(Store.gear-teeth)],
+                [Theme.text, Theme.accent, Theme.index == 0 ? Theme.text : #ffffff],
+                0, Store.view-yaw, -Store.view-pitch, root.render-size / 1px, root.render-size / 1px);
+        }
+    }
+    touch := TouchArea {
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.right && event.kind == PointerEventKind.down && !root.locked) {
+                root.turning = true;
+                root.last-x = self.mouse-x;
+                root.last-y = self.mouse-y;
+            } else if (event.kind == PointerEventKind.cancel || (event.button == PointerEventButton.right && event.kind == PointerEventKind.up)) {
+                root.turning = false;
+            } else if (event.kind == PointerEventKind.move && root.turning) {
+                Store.orbit-gear((self.mouse-x - root.last-x) / 1px, (self.mouse-y - root.last-y) / 1px);
+                root.last-x = self.mouse-x;
+                root.last-y = self.mouse-y;
+            }
+        }
+        double-clicked => {
+            if (!root.locked) {
+                Store.reset-gear-view();
+            }
+        }
+        scroll-event(event) => {
+            if (root.locked) {
+                return reject;
+            }
+            root.zoom = max(0.55, min(2.5, root.zoom * (event.delta-y > 0 ? 1.12 : 0.89)));
+            accept
+        }
+    }
+    Label {
+        x: 0px;
+        y: parent.height - 18px;
+        width: parent.width;
+        height: 18px;
+        property <float> teeth: Store.number(Store.gear-teeth);
+        property <bool> drawable: self.teeth >= 3 && self.teeth <= 200;
+        visible: !root.big || !self.drawable;
+        text: self.drawable ? (root.locked ? "Locked" : "Hover to enlarge · right-drag to orbit") : "The drawing shows 3 to 200 teeth";
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+    function toggle-lock() {
+        if (root.locked) {
+            // Carry on from the locked zoom.
+            root.zoom = root.held-zoom;
+            Store.unlock-view(0);
+        } else {
+            Store.lock-view(0, 0, Store.view-yaw, Store.view-pitch, root.zoom);
+        }
+    }
+    // Ctrl+L. On Home only while the mouse is on the drawing.
+    property <int> presses: Store.lock-presses;
+    changed presses => {
+        if (Store.mini || Store.screen != 0 || touch.has-hover || lock-button.hovered) {
+            root.toggle-lock();
+        }
+    }
+    lock-button := Button {
+        x: parent.width - self.width;
+        y: 0px;
+        width: 72px;
+        height: 28px;
+        solid: true;
+        selected: root.locked;
+        text: root.locked ? "Unlock" : "Lock";
+        clicked => { root.toggle-lock(); }
+    }
+}
+
+// Wide: chart, drawing, calculator. Medium: chart, calculator over drawing.
+// Narrow: calculator over chart.
+export component GearTool inherits Rectangle {
+    property <length> pad: 12px;
+    property <length> wide-chart: Store.chart-size == 0 ? 320px : Store.chart-size == 2 ? 500px : 390px;
+    property <bool> wide: self.width >= self.wide-chart + 430px && Store.show-chart && Store.show-drawing;
+    property <bool> narrow: self.width < 560px || (!Store.show-chart && !Store.show-drawing);
+    property <length> side: 270px;
+    property <length> calc-height: 270px;
+    property <length> chart-width: self.wide ? self.wide-chart : self.width - self.side - 3 * self.pad;
+    clip: true;
+
+    // Without the chart the drawing takes its place. Listed first, so it stays behind.
+    if !root.narrow && Store.show-drawing: Drawing {
+        x: !Store.show-chart ? root.pad : root.wide ? chart.x + root.chart-width + root.pad : root.width - root.side - root.pad;
+        y: root.wide || !Store.show-chart ? root.pad : root.calc-height + root.pad;
+        width: !Store.show-chart ? root.chart-width : root.wide ? root.width - root.chart-width - root.side - 4 * root.pad : root.side;
+        height: max(0px, root.height - self.y - root.pad);
+        reach: root.wide || !Store.show-chart ? max(0px, min(root.width, root.height) - 2 * root.pad) : 0px;
+    }
+
+    chart := Chart {
+        visible: Store.show-chart;
+        x: root.pad;
+        y: root.narrow ? root.calc-height + root.pad : root.pad;
+        width: root.narrow ? root.width - 2 * root.pad : root.chart-width;
+        height: max(0px, root.height - self.y - root.pad);
+    }
+    Calculator {
+        x: root.narrow ? root.pad : root.width - root.side - root.pad;
+        y: root.pad;
+        width: root.narrow ? root.width - 2 * root.pad : root.side;
+        height: root.calc-height - root.pad;
+    }
+}
