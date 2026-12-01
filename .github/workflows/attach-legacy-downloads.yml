@@ -1,0 +1,70 @@
+name: Attach legacy terminal downloads
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_release:
+        description: Existing v4 release to attach the legacy terminal packages to
+        required: true
+        type: string
+        default: v4.0.0
+
+permissions:
+  contents: write
+
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate target release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_RELEASE: ${{ inputs.target_release }}
+        run: |
+          if [[ ! "$TARGET_RELEASE" =~ ^v[4-9]\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Target must be a v4+ release tag, got: $TARGET_RELEASE"
+            exit 1
+          fi
+          gh release view "$TARGET_RELEASE" --repo "$GITHUB_REPOSITORY" >/dev/null
+
+      - name: Download existing v3.0.0 terminal packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p legacy-dist
+          gh release download v3.0.0 --repo "$GITHUB_REPOSITORY" --dir legacy-dist
+          count=$(find legacy-dist -maxdepth 1 -type f | wc -l)
+          if [ "$count" -ne 5 ]; then
+            echo "Expected 5 legacy release assets, found $count"
+            ls -lah legacy-dist
+            exit 1
+          fi
+          ls -lh legacy-dist
+
+      - name: Upload legacy packages and refresh checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET_RELEASE: ${{ inputs.target_release }}
+        run: |
+          mkdir -p release-meta
+          gh release download "$TARGET_RELEASE" --repo "$GITHUB_REPOSITORY" \
+            --pattern SHA256SUMS.txt --dir release-meta
+          (cd legacy-dist && sha256sum * > "$GITHUB_WORKSPACE/legacy-checksums.txt")
+          cat release-meta/SHA256SUMS.txt legacy-checksums.txt > SHA256SUMS.txt
+          gh release upload "$TARGET_RELEASE" legacy-dist/* SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" --clobber
+
+          body=$(gh release view "$TARGET_RELEASE" --repo "$GITHUB_REPOSITORY" --json body --jq .body)
+          marker="## Legacy terminal downloads"
+          if [[ "$body" != *"$marker"* ]]; then
+            {
+              printf '%s\n\n' "$body"
+              printf '%s\n\n' "$marker"
+              printf '%s\n' "The following unchanged v3.0.0 terminal packages are included for existing users:"
+              printf '%s\n' "- Linux x86-64"
+              printf '%s\n' "- Windows x86-64 (ZIP and installer)"
+              printf '%s\n' "- macOS Intel and Apple Silicon"
+              printf '%s\n' "The original [v3.0.0 release](https://github.com/$GITHUB_REPOSITORY/releases/tag/v3.0.0) remains available."
+            } > release-notes.md
+            gh release edit "$TARGET_RELEASE" --repo "$GITHUB_REPOSITORY" --notes-file release-notes.md
+          fi
