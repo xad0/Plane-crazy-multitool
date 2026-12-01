@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateCrank, calculateDyno, calculateDynoCurve, dynoPlotCoordinates, formatDynoExportFilename, calculateGear, calculatePiston, calculateWheel, round3 } from "./math";
+import { calculateCrank, calculateDyno, calculateDynoCurve, dynoPlotCoordinates, formatDynoExportFilename, calculateGear, calculatePiston, calculateWheel, drivenFor, parseDynoPaste, parseNumber, round3, suggestPairs, toothRadius, trainRatio } from "./math";
 
 describe("Go-reference math", () => {
   it("matches gear golden values", () => {
@@ -64,5 +64,43 @@ describe("Go-reference math", () => {
     const date = new Date(2026, 9, 22, 22, 55, 10);
     expect(formatDynoExportFilename(date)).toBe("dyno-26-10-22-22-55-10.png");
     expect(formatDynoExportFilename(date, 1)).toBe("dyno-26-10-22-22-55-10-01.png");
+  });
+});
+
+describe("gear trains and reverse lookup", () => {
+  it("multiplies stage reductions", () => {
+    expect(trainRatio([[10, 20]])).toBe(2);
+    expect(trainRatio([[10, 20], [12, 36]])).toBe(6);
+    expect(trainRatio([])).toBeNull();
+    expect(trainRatio([[0, 20]])).toBeNull();
+  });
+  it("matches the gear offset through the tooth radius", () => {
+    for (const teeth of [4, 12, 24]) expect(toothRadius(teeth)! - 1).toBeCloseTo(calculateGear(teeth)!.offset, 9);
+    expect(toothRadius(2)).toBeNull();
+  });
+  it("suggests the closest small gear pairs first", () => {
+    const [best] = suggestPairs(1.5, 4, 60, 5);
+    expect(best.ratio).toBe(1.5);
+    expect(best.driver + best.driven).toBe(10); // 4:6 beats 6:9, 8:12 ...
+    expect(suggestPairs(-1, 4, 60, 5)).toEqual([]);
+  });
+  it("finds driven gears for a fixed driver", () => {
+    expect(drivenFor(12, 3, 4, 200, 3)[0]).toEqual({ driver: 12, driven: 36, ratio: 3 });
+    expect(drivenFor(0, 3, 4, 200, 3)).toEqual([]);
+  });
+});
+
+describe("input parsing", () => {
+  it("accepts decimal commas and rejects blanks", () => {
+    expect(parseNumber("1,5")).toBe(1.5);
+    expect(parseNumber("  ")).toBeNaN();
+    expect(parseNumber("abc")).toBeNaN();
+  });
+  it("imports dyno pairs from spreadsheet text and skips headers", () => {
+    expect(parseDynoPaste("SPS\tTorque\n10\t8\n20;12\n30 9\nbad line\n40,7")).toEqual([
+      { sps: "10", torque: "8" }, { sps: "20", torque: "12" }, { sps: "30", torque: "9" }, { sps: "40", torque: "7" },
+    ]);
+    expect(parseDynoPaste("10,5")).toEqual([{ sps: "10", torque: "5" }]);
+    expect(parseDynoPaste("")).toEqual([]);
   });
 });

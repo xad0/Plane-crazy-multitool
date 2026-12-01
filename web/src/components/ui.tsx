@@ -1,0 +1,91 @@
+import { useId, type CSSProperties, type ReactNode } from "react";
+import { copy } from "../lib/store";
+
+/** Colour for a tool or accent, taken from the shared hue variables. */
+export const tint = (hue: number): CSSProperties => ({ "--tint": `var(--hue-${hue})` } as CSSProperties);
+
+type ButtonProps = {
+  children: ReactNode; onClick?: () => void; hue?: number; solid?: boolean; selected?: boolean;
+  disabled?: boolean; title?: string; className?: string; pressed?: boolean; label?: string;
+};
+/** Flat, square, keyboard accessible. Selection is shown by colour, like the desktop app. */
+export function Button({ children, onClick, hue, solid, selected, disabled, title, className = "", label }: ButtonProps) {
+  return (
+    <button
+      type="button" title={title} aria-label={label} disabled={disabled} onClick={onClick}
+      aria-pressed={selected === undefined ? undefined : selected}
+      className={`btn${solid ? " solid" : ""}${selected ? " selected" : ""} ${className}`.trim()}
+      style={hue === undefined ? undefined : tint(hue)}
+    >{children}</button>
+  );
+}
+
+/** An on/off switch with its name: the knob slides and the track fills. */
+export function Toggle({ on, onChange, name, hue }: { on: boolean; onChange: (on: boolean) => void; name: string; hue?: number }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} className={`toggle${on ? " on" : ""}`} style={hue === undefined ? undefined : tint(hue)} onClick={() => onChange(!on)}>
+      <span className="track"><span className="knob" /></span>
+      <span className="toggle-name">{name}</span>
+    </button>
+  );
+}
+
+type FieldProps = {
+  label: string; value: string; onChange: (value: string) => void; placeholder?: string; disabled?: boolean;
+  step?: number; min?: number; onPaste?: (text: string, event: React.ClipboardEvent<HTMLInputElement>) => void; name?: string;
+};
+/** A text input drawn as a flat field. Up and Down arrows step a whole number. */
+export function Field({ label, value, onChange, placeholder, disabled, step, min = 0, onPaste, name }: FieldProps) {
+  const id = useId();
+  const nudge = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (!step || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+    e.preventDefault();
+    const current = Number(value.replace(",", "."));
+    const base = Number.isFinite(current) && value.trim() !== "" ? current : min;
+    onChange(String(Math.max(min, base + (e.key === "ArrowUp" ? step : -step))));
+  };
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input
+        id={id} name={name} value={value} disabled={disabled} placeholder={placeholder} inputMode="decimal" autoComplete="off" spellCheck={false}
+        onChange={e => onChange(e.target.value)} onKeyDown={nudge}
+        onPaste={onPaste ? e => onPaste(e.clipboardData.getData("text"), e) : undefined}
+      />
+    </div>
+  );
+}
+
+/** Wraps a displayed value. Click or press Enter to copy `raw`; the status bar confirms. */
+export function CopyValue({ raw, label, children, className = "" }: { raw: string; label: string; children: ReactNode; className?: string }) {
+  return (
+    <span
+      className={`copyable ${className}`.trim()} role="button" tabIndex={0} title={`Click to copy ${raw}`}
+      onClick={() => copy(raw, label)}
+      onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); copy(raw, label); } }}
+    >{children}</span>
+  );
+}
+
+/** A label and its value on one line. `raw` null makes the value non-copyable. */
+export function Row({ label, value, raw, accent, big }: { label: string; value: string; raw?: string | null; accent?: boolean; big?: boolean }) {
+  const copyRaw = raw === undefined ? value : raw;
+  return (
+    <div className={`row${big ? " big" : ""}`}>
+      <span className="row-label">{label}</span>
+      <strong className={accent ? "accented" : ""}>
+        {copyRaw === null ? value : <CopyValue raw={copyRaw} label={label}>{value}</CopyValue>}
+      </strong>
+    </div>
+  );
+}
+
+export function Message({ tone = "error", children }: { tone?: "error" | "warn"; children: ReactNode }) {
+  return <p className={`message ${tone}`} role={tone === "error" ? "alert" : undefined}>{children}</p>;
+}
+
+export function SectionTitle({ children, hue, right }: { children: ReactNode; hue?: number; right?: ReactNode }) {
+  return <div className="section-title" style={hue === undefined ? undefined : tint(hue)}><span>{children}</span>{right}</div>;
+}
+
+export const fmt = (value: number, suffix = "") => `${value.toFixed(3)}${suffix}`;
