@@ -149,6 +149,7 @@ PolyForm Perimeter is **not an OSI-approved open-source licence**. The complete 
 ## Links
 
 - [Open the web app](https://xad0.github.io/Plane-crazy-multitool/)
-- [Latest stable release and downloads](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0)
-- [All releases and changelogs](https://github.com/xad0/Plane-crazy-multitool/releases)
+- [Legacy terminal downloads (v3.0.0)](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0)
+- [Original v3.0.0 release and changelog](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v3.0.0)
+- [All releases](https://github.com/xad0/Plane-crazy-multitool/releases)
 - [Source code](https://github.com/xad0/Plane-crazy-multitool)
