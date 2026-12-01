@@ -134,3 +134,69 @@ export function calculatePiston(distance: number, pistons: number, value: number
   if (!Number.isFinite(distance) || distance < 0 || !Number.isInteger(pistons) || pistons < 1 || !Number.isFinite(value) || value < 0) return null;
   return value * distance / pistons;
 }
+
+// ── Shared input parsing ──────────────────────────────────────────────────────
+
+/** Reads a typed number, accepting a decimal comma. Blank or invalid input is NaN. */
+export function parseNumber(text: string): number {
+  const clean = text.trim().replace(",", ".");
+  return clean === "" ? NaN : Number(clean);
+}
+
+// ── Gear trains and reverse lookups (mirrors desktop/core/src/train.rs) ───────
+
+/** Radius from the centre to a tooth, in tooth spacings. The gear offset equals this minus one. */
+export function toothRadius(teeth: number): number | null {
+  return Number.isInteger(teeth) && teeth >= 3 ? 0.5 / Math.sin(Math.PI / teeth) : null;
+}
+
+export type GearStage = [driver: number, driven: number];
+
+/** Overall reduction of meshing (driver, driven) stages. Above 1 means slower, more torque. */
+export function trainRatio(stages: GearStage[]): number | null {
+  if (stages.length === 0 || stages.some(([a, b]) => !(a > 0) || !(b > 0))) return null;
+  return stages.reduce((product, [driver, driven]) => product * (driven / driver), 1);
+}
+
+export type GearPair = { driver: number; driven: number; ratio: number };
+
+/** The tooth pairs closest to `target`, best first, preferring small gears. */
+export function suggestPairs(target: number, smallest: number, largest: number, limit: number): GearPair[] {
+  if (!Number.isFinite(target) || target <= 0) return [];
+  const lo = Math.max(3, smallest), hi = Math.min(200, largest);
+  const pairs: GearPair[] = [];
+  for (let driver = lo; driver <= hi; driver++)
+    for (let driven = lo; driven <= hi; driven++) pairs.push({ driver, driven, ratio: driven / driver });
+  const error = (p: GearPair) => Math.round(Math.abs(p.ratio - target) * 1e9);
+  pairs.sort((a, b) => error(a) - error(b) || (a.driver + a.driven) - (b.driver + b.driven));
+  return pairs.slice(0, limit);
+}
+
+/** The driven gears closest to `target` for one driver, best first. */
+export function drivenFor(driver: number, target: number, smallest: number, largest: number, limit: number): GearPair[] {
+  if (!(driver > 0) || !Number.isFinite(target) || target <= 0) return [];
+  const pairs: GearPair[] = [];
+  for (let driven = Math.max(3, smallest); driven <= Math.min(200, largest); driven++)
+    pairs.push({ driver, driven, ratio: driven / driver });
+  pairs.sort((a, b) => Math.abs(a.ratio - target) - Math.abs(b.ratio - target));
+  return pairs.slice(0, limit);
+}
+
+// ── Dyno paste import (mirrors extras::import_dyno) ───────────────────────────
+
+/** Reads "sps torque" pairs, one per line. Headers and bad lines are skipped.
+ *  Columns split on tabs, semicolons or spaces; with none of those, on a comma. */
+export function parseDynoPaste(text: string): Array<{ sps: string; torque: string }> {
+  const rows: Array<{ sps: string; torque: string }> = [];
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    const parts = /[;\s]/.test(line) ? line.split(/[;\s]+/) : line.split(",");
+    const numbers = parts.map(p => p.replace(/^,+|,+$/g, "")).filter(Boolean).map(p => p.replace(",", "."));
+    if (numbers.length < 2) continue;
+    const [sps, torque] = numbers;
+    if (!Number.isFinite(Number(sps)) || !Number.isFinite(Number(torque))) continue;
+    rows.push({ sps, torque });
+    if (rows.length >= 200) break;
+  }
+  return rows;
+}

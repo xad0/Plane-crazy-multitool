@@ -1,0 +1,73 @@
+import { useState } from "react";
+import { ACCENTS, THEMES, THEME_OPTIONS, type Accent, type ThemeName } from "../lib/theme";
+import { defaultSettings, setSettings, useApp, type ChartSize } from "../lib/store";
+import { Button, Field, SectionTitle, Toggle } from "../components/ui";
+
+const columns: Array<[string, string]> = [["teeth", "Teeth"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["value", "Compressor value"], ["compressors", "Compressors"]];
+const fields: Array<[string, string]> = [["value", "Compressor value"], ["compressors", "Compressors"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["teeth", "Number of teeth"], ["warnings", "Warnings"]];
+const sections = [["appearance", "Appearance"], ["gear", "Gear"], ["dyno", "Dyno"]] as const;
+type Section = typeof sections[number][0];
+
+export function Settings() {
+  const { settings } = useApp();
+  const [section, setSection] = useState<Section>("appearance");
+  const flip = (group: "columns" | "calculator", key: string) => setSettings({ [group]: { ...settings[group], [key]: !settings[group][key] } });
+  const clampRange = (min: number, max: number) => setSettings({ referenceMin: Math.max(3, min), referenceMax: Math.max(Math.max(3, min), Math.min(202, max)) });
+  return (
+    <div className="page settings">
+      <h1 className="page-title">Settings</h1>
+      <div className="segmented tabs" role="tablist">
+        {sections.map(([key, label]) => <Button key={key} solid selected={section === key} onClick={() => setSection(key)}>{label}</Button>)}
+      </div>
+
+      {section === "appearance" && (
+        <div className="settings-group">
+          <SectionTitle>THEME</SectionTitle>
+          <div className="swatches">
+            {THEME_OPTIONS.map(([id, name]) => (
+              <button key={id} type="button" className={`swatch${settings.theme === id ? " selected" : ""}`} onClick={() => setSettings({ theme: id as ThemeName })} aria-pressed={settings.theme === id}>
+                <span className="swatch-colours"><i style={{ background: previewColour(id, "bg") }} /><i style={{ background: previewColour(id, "panel") }} /><i style={{ background: previewColour(id, "text") }} /></span>
+                {name}
+              </button>
+            ))}
+          </div>
+          <SectionTitle>ACCENT</SectionTitle>
+          <div className="segmented wrap">
+            {ACCENTS.map((a, i) => <Button key={a} solid hue={i} selected={settings.accent === a} onClick={() => setSettings({ accent: a as Accent })}>{a}</Button>)}
+          </div>
+          <SectionTitle>MOTION</SectionTitle>
+          <Toggle on={settings.motion} onChange={motion => setSettings({ motion })} name="Animations and transitions" />
+        </div>
+      )}
+
+      {section === "gear" && (
+        <div className="settings-group">
+          <SectionTitle>REFERENCE CHART</SectionTitle>
+          <Toggle on={settings.referenceEnabled} onChange={referenceEnabled => setSettings({ referenceEnabled })} name="Show reference chart" />
+          <Toggle on={settings.showDrawing} onChange={showDrawing => setSettings({ showDrawing })} name="Show tooth drawing" />
+          <div className="field-pair narrow">
+            <Field label="Smallest gear" value={String(settings.referenceMin)} step={1} min={3} onChange={v => clampRange(Math.round(Number(v)) || 3, settings.referenceMax)} />
+            <Field label="Largest gear" value={String(settings.referenceMax)} step={1} min={3} onChange={v => clampRange(settings.referenceMin, Math.round(Number(v)) || settings.referenceMin)} />
+          </div>
+          <SectionTitle>REFERENCE COLUMNS</SectionTitle>
+          <div className="toggle-grid">{columns.map(([key, label]) => <Toggle key={key} on={settings.columns[key]} onChange={() => flip("columns", key)} name={label} />)}</div>
+          <SectionTitle>CALCULATOR FIELDS</SectionTitle>
+          <div className="toggle-grid">{fields.map(([key, label]) => <Toggle key={key} on={settings.calculator[key]} onChange={() => flip("calculator", key)} name={label} />)}</div>
+        </div>
+      )}
+
+      {section === "dyno" && (
+        <div className="settings-group">
+          <SectionTitle>CHART SIZE</SectionTitle>
+          <div className="segmented">
+            {(["small", "medium", "large"] as ChartSize[]).map(size => <Button key={size} solid hue={3} selected={settings.chartSize === size} onClick={() => setSettings({ chartSize: size })}>{size}</Button>)}
+          </div>
+        </div>
+      )}
+
+      <div className="settings-footer"><Button solid hue={3} onClick={() => setSettings({ ...defaultSettings })}>Reset to defaults</Button></div>
+    </div>
+  );
+}
+
+const previewColour = (id: string, key: "bg" | "panel" | "text") => THEMES[id as ThemeName][key];
