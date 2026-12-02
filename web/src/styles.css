@@ -175,7 +175,10 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .seam.across { cursor: col-resize; }
 .seam.down { cursor: row-resize; }
 .seam::after { content: ""; position: absolute; inset: 0; border-radius: 4px; background: var(--accent); opacity: 0; transition: opacity .12s; }
-.seam:hover::after { opacity: .55; }
+.seam.across::before { content: ""; position: absolute; inset: 0 -5px; }
+.seam.down::before { content: ""; position: absolute; inset: -5px 0; }
+.dock-page:hover .seam::after { opacity: .18; }
+.dock-page .seam:hover::after { opacity: .7; }
 .picker-actions { display: flex; gap: 8px; }
 .workspace { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); grid-auto-rows: minmax(340px, auto); gap: 8px; padding: 8px; }
 .tile { --tint: var(--accent); display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
