@@ -2,6 +2,7 @@ import { calculatePiston, parseNumber } from "../lib/math";
 import { useTool } from "../lib/store";
 import { Field, fmt, Message, Row } from "../components/ui";
 import { PistonDrawing } from "../components/Visuals";
+import { Picture } from "../pictures/Picture";
 
 export function PistonTool() {
   const [s, patch] = useTool("piston");
@@ -19,7 +20,10 @@ export function PistonTool() {
               {length > 4 && <Message tone="warn">VALUE EXCEEDS LIMIT</Message>}
             </div>}
       </section>
-      <section className="pane drawing"><PistonDrawing count={parseNumber(s.pistons)} /></section>
+      <section className="pane drawing">
+        <Picture tool="piston" hue={2} spec={length === null ? null : { kind: "pistons", count: Math.round(parseNumber(s.pistons)), distance: parseNumber(s.distance), value: parseNumber(s.value) }}
+          caption={parseNumber(s.pistons) > 8 ? `Showing 8 of ${s.pistons.trim()} pistons` : undefined} fallback={<PistonDrawing count={parseNumber(s.pistons)} />} />
+      </section>
     </div>
   );
 }

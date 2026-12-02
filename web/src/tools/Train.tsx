@@ -2,6 +2,7 @@ import { parseNumber, trainRatio, type GearStage } from "../lib/math";
 import { useTool } from "../lib/store";
 import { Field, fmt, Message, Row } from "../components/ui";
 import { TrainDrawing } from "../components/Visuals";
+import { Picture } from "../pictures/Picture";
 
 export function TrainTool() {
   const [s, patch] = useTool("train");
@@ -29,7 +30,10 @@ export function TrainTool() {
               <Row label="Output torque (no losses)" value={`${fmt(ratio)} x input`} raw={ratio.toFixed(3)} />
             </div>}
       </section>
-      <section className="pane drawing"><TrainDrawing stages={ratio === null ? [] : stages} /></section>
+      <section className="pane drawing">
+        <Picture tool="train" hue={5} fallback={<TrainDrawing stages={ratio === null ? [] : stages} />}
+          spec={ratio === null ? null : { kind: "train", first: [a, b], ...(second ? { second: [c, d] as [number, number] } : {}) }} />
+      </section>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ACCENTS, THEMES, THEME_OPTIONS, type Accent, type ThemeName } from "../lib/theme";
 import { defaultSettings, setSettings, useApp, type ChartSize } from "../lib/store";
 import { Button, Field, SectionTitle, Toggle } from "../components/ui";
+import { TOOLS } from "../lib/tools";
 
 const columns: Array<[string, string]> = [["teeth", "Teeth"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["value", "Compressor value"], ["compressors", "Compressors"]];
 const fields: Array<[string, string]> = [["value", "Compressor value"], ["compressors", "Compressors"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["teeth", "Number of teeth"], ["warnings", "Warnings"]];
@@ -37,6 +38,14 @@ export function Settings() {
           </div>
           <SectionTitle>MOTION</SectionTitle>
           <Toggle on={settings.motion} onChange={motion => setSettings({ motion })} name="Animations and transitions" />
+          <SectionTitle>3D PICTURES</SectionTitle>
+          <Toggle on={settings.pictures} onChange={pictures => setSettings({ pictures })} name="Show 3D pictures (flat drawings when off)" />
+          <p className="hint">Pictures spin on their own when motion is on. Choose which ones:</p>
+          <div className="toggle-grid">
+            {TOOLS.filter(t => t.id !== "dyno").map(t => (
+              <Toggle key={t.id} hue={t.hue} on={settings.spin[t.id] !== false} name={`${t.name} spins`} onChange={on => setSettings({ spin: { ...settings.spin, [t.id]: on } })} />
+            ))}
+          </div>
         </div>
       )}
 
