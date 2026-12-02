@@ -40,10 +40,10 @@ function Picker() {
       <h2 className="page-title">Choose what Home shows</h2>
       <p className="hint">Each tool you switch on becomes a tile. Drag a tile by its title bar to rearrange it, and drag the borders between tiles to resize them.</p>
       <div className="picker-grid">
-        {TOOLS.map(t => <Toggle key={t.id} on={tiles.includes(t.id)} onChange={() => toggleTile(t.id)} name={t.name} hue={t.hue} />)}
+        {TOOLS.map(t => <Toggle key={t.id} on={tiles.includes(t.id)} onChange={() => { go("home", true); toggleTile(t.id); }} name={t.name} hue={t.hue} />)}
       </div>
       <div className="picker-actions">
-        <Button solid onClick={() => go("home")}>Done</Button>
+        <Button solid onClick={() => go("home")} disabled={tiles.length === 0}>Done</Button>
         <Button onClick={() => setLayout("")} disabled={!layout}>Reset layout</Button>
       </div>
     </div>
