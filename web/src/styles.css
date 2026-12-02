@@ -183,10 +183,10 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .tool-body { display: grid; gap: 12px; align-items: start; min-width: 0; }
 .tool-body.stack { max-width: 560px; }
 .pane { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.pane.drawing { align-self: stretch; align-items: center; justify-content: center; min-height: 200px; padding: 10px; border-radius: var(--radius-lg); background: var(--bg); }
+.pane.drawing { align-self: stretch; align-items: stretch; justify-content: center; min-height: 260px; padding: 0; border-radius: var(--radius-lg); background: var(--bg); }
 .visual { width: 100%; height: auto; max-height: min(60vh, 520px); }
 .visual-empty { color: var(--muted); font-weight: 500; }
-@container (min-width: 520px) { .tool-body.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } }
+@container (min-width: 520px) { .tool-body.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); min-height: 100%; align-items: stretch; } }
 
 .dot { fill: var(--text); } .dot.first { fill: var(--accent); }
 .cylinder { fill: color-mix(in srgb, var(--text) 10%, var(--bg)); }
@@ -206,14 +206,14 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .gear-body { grid-template-columns: minmax(0, 1fr); }
 .gear-body .calculator { order: -1; }
 @container (min-width: 600px) {
-  .gear-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .gear-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100%; }
   .gear-body .reference { grid-row: span 2; grid-column: 1; }
   .gear-body .calculator { order: 0; grid-column: 2; grid-row: 1; }
   .gear-body .drawing { grid-column: 2; grid-row: 2; }
   .gear-body.no-reference .calculator, .gear-body.no-reference .drawing { grid-column: auto; grid-row: auto; }
 }
 @container (min-width: 980px) {
-  .gear-body { grid-template-columns: minmax(340px, 1fr) minmax(0, 1.2fr) minmax(240px, 0.8fr); }
+  .gear-body { grid-template-columns: minmax(340px, 1fr) minmax(0, 1.2fr) minmax(240px, 0.8fr); align-items: stretch; }
   .gear-body .reference { grid-row: 1; }
   .gear-body .drawing { grid-column: 2; grid-row: 1; min-height: 420px; }
   .gear-body .calculator { grid-column: 3; grid-row: 1; }
@@ -282,3 +282,15 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
   .fullscreen-button { opacity: 1; }
   .reference-range .field input { height: 32px; font-size: 14px; }
 }
+
+/* ── 3D pictures ───────────────────────────────────────────────────────── */
+.picture { position: relative; flex: 1; width: 100%; min-height: 260px; border-radius: var(--radius-lg); overflow: hidden; background: var(--bg); touch-action: pan-y; user-select: none; cursor: grab; --tint: var(--accent); }
+.picture:active { cursor: grabbing; }
+.picture.flat { display: flex; align-items: center; justify-content: center; padding: 10px; cursor: default; }
+.picture-canvas { position: absolute; inset: 0 0 24px 0; }
+.picture-canvas .gl { display: block; width: 100%; height: 100%; }
+.picture-empty { position: absolute; inset: 0 0 24px 0; display: grid; place-items: center; padding: 10px; background: var(--bg); pointer-events: none; }
+.lock-button { position: absolute; top: 6px; right: 6px; min-width: 72px; z-index: 2; background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.picture-caption { position: absolute; left: 8px; right: 8px; bottom: 4px; text-align: center; color: var(--muted); font-size: 11px; font-weight: 500; pointer-events: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@container (min-width: 980px) { .gear-body .drawing .picture { min-height: 420px; } }
+.pane > .field { flex: none; }

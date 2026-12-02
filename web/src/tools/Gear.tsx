@@ -3,6 +3,7 @@ import { calculateGear, parseNumber, round3 } from "../lib/math";
 import { setSettings, useApp, useTool } from "../lib/store";
 import { Button, CopyValue, Field, fmt, Message, Row, SectionTitle, Toggle } from "../components/ui";
 import { GearDots } from "../components/Visuals";
+import { Picture } from "../pictures/Picture";
 
 const columnNames: Array<[string, string, number]> = [
   ["teeth", "Teeth", 0], ["full", "Full", 1], ["half", "Half", 4], ["offset", "Offset", 5], ["value", "Value", 0], ["compressors", "Comp", 2],
@@ -51,7 +52,8 @@ export function GearTool() {
       )}
       {settings.showDrawing && (
         <section className="pane drawing">
-          <GearDots teeth={teeth} />
+          <Picture tool="gear" hue={0} spec={Number.isInteger(teeth) && teeth >= 3 && teeth <= 200 ? { kind: "ring", teeth } : null}
+            caption={Number.isInteger(teeth) && teeth >= 3 && teeth <= 200 ? undefined : "The drawing shows 3 to 200 teeth"} fallback={<GearDots teeth={teeth} />} />
         </section>
       )}
       <section className="pane calculator">

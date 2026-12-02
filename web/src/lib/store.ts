@@ -7,12 +7,13 @@ import { isToolId, type ToolId } from "./tools";
 
 export type ChartSize = "small" | "medium" | "large";
 export type Settings = {
-  theme: ThemeName; accent: Accent; motion: boolean;
+  theme: ThemeName; accent: Accent; motion: boolean; pictures: boolean; spin: Record<string, boolean>;
   referenceEnabled: boolean; referenceMin: number; referenceMax: number; showDrawing: boolean; chartSize: ChartSize;
   columns: Record<string, boolean>; calculator: Record<string, boolean>;
 };
 export const defaultSettings: Settings = {
-  theme: "catppuccin-mocha", accent: "green", motion: true,
+  theme: "catppuccin-mocha", accent: "green", motion: true, pictures: true,
+  spin: { gear: true, crank: true, wheel: true, dyno: true, piston: true, train: true, reverse: true },
   referenceEnabled: true, referenceMin: 4, referenceMax: 20, showDrawing: true, chartSize: "medium",
   columns: { teeth: true, full: true, half: true, offset: true, value: true, compressors: true },
   calculator: { teeth: true, compressors: true, full: true, half: true, offset: true, value: true, warnings: true },
@@ -46,18 +47,20 @@ const defaultTools = (settings: Settings): ToolStates => ({
 
 export type Screen = "home" | "tool" | "tools" | "settings";
 export type Pin = { label: string; value: string };
+/** A 3D picture held at one view. `turn` is the spin angle it was locked at. */
+export type Pose = { turn: number; yaw: number; pitch: number; zoom: number };
 export type AppState = {
   screen: Screen; solo: ToolId; editing: boolean; collapsed: boolean;
   tiles: ToolId[]; settings: Settings; tools: ToolStates;
-  pins: Pin[]; last: Pin | null; status: string;
+  pins: Pin[]; last: Pin | null; status: string; locks: Record<string, Pose>;
 };
 
 const storageKey = "pc-multitool.web.v2", legacyKey = "pc-multitool.web.v1";
 export const defaultStatus = "Click a value to copy it.";
 const defaultTiles: ToolId[] = ["crank", "wheel", "train", "piston"];
 
-function load(): Pick<AppState, "tiles" | "settings" | "collapsed" | "pins"> {
-  const base = { tiles: defaultTiles, settings: defaultSettings, collapsed: false, pins: [] as Pin[] };
+function load(): Pick<AppState, "tiles" | "settings" | "collapsed" | "pins" | "locks"> {
+  const base = { tiles: defaultTiles, settings: defaultSettings, collapsed: false, pins: [] as Pin[], locks: {} as Record<string, Pose> };
   try {
     // v1 only held settings, so a returning visitor keeps their theme and chart choices.
     const old = JSON.parse(localStorage.getItem(legacyKey) ?? "null");
@@ -67,10 +70,14 @@ function load(): Pick<AppState, "tiles" | "settings" | "collapsed" | "pins"> {
       ...defaultSettings, ...stored,
       columns: { ...defaultSettings.columns, ...stored.columns },
       calculator: { ...defaultSettings.calculator, ...stored.calculator },
+      spin: { ...defaultSettings.spin, ...stored.spin },
     };
     const tiles = Array.isArray(saved?.tiles) ? saved.tiles.filter(isToolId) : base.tiles;
     const pins = Array.isArray(saved?.pins) ? saved.pins.filter((p: Pin) => typeof p?.label === "string" && typeof p?.value === "string") : [];
-    return { tiles, settings, collapsed: Boolean(saved?.collapsed), pins };
+    const locks: Record<string, Pose> = {};
+    for (const [tool, pose] of Object.entries(saved?.locks ?? {}) as Array<[string, Pose]>)
+      if (isToolId(tool) && [pose?.turn, pose?.yaw, pose?.pitch, pose?.zoom].every(Number.isFinite)) locks[tool] = pose;
+    return { tiles, settings, collapsed: Boolean(saved?.collapsed), pins, locks };
   } catch { return base; }
 }
 
@@ -78,12 +85,12 @@ const persisted = load();
 let state: AppState = {
   screen: "home", solo: "gear", editing: false, collapsed: persisted.collapsed,
   tiles: persisted.tiles, settings: persisted.settings, tools: defaultTools(persisted.settings),
-  pins: persisted.pins, last: null, status: defaultStatus,
+  pins: persisted.pins, last: null, status: defaultStatus, locks: persisted.locks,
 };
 const listeners = new Set<() => void>();
 
 function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify({ settings: state.settings, tiles: state.tiles, collapsed: state.collapsed, pins: state.pins })); } catch { /* storage may be blocked */ }
+  try { localStorage.setItem(storageKey, JSON.stringify({ settings: state.settings, tiles: state.tiles, collapsed: state.collapsed, pins: state.pins, locks: state.locks })); } catch { /* storage may be blocked */ }
 }
 
 export function update(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
@@ -157,4 +164,6 @@ export function pinLast() {
   update({ pins: [...pins, last].slice(-12) });
   say(`Pinned ${last.label}`);
 }
+export const setLock = (tool: ToolId, pose: Pose) => update(s => ({ locks: { ...s.locks, [tool]: pose } }));
+export const clearLock = (tool: ToolId) => update(s => { const { [tool]: _gone, ...rest } = s.locks; return { locks: rest }; });
 export const unpin = (index: number) => update(s => ({ pins: s.pins.filter((_, i) => i !== index) }));

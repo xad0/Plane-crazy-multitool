@@ -1,6 +1,7 @@
 import { drivenFor, parseNumber, suggestPairs } from "../lib/math";
 import { useTool } from "../lib/store";
 import { CopyValue, Field, fmt, Message, Row } from "../components/ui";
+import { Picture } from "../pictures/Picture";
 
 const SMALLEST = 4, COUNT = 5, LIMIT = 60;
 
@@ -27,7 +28,7 @@ export function ReverseTool() {
   const idler = middle ?? SMALLEST, best = picks[0];
 
   return (
-    <div className="tool-body stack">
+    <div className="tool-body split">
       <section className="pane inputs">
         <Field label="Ratio you want (driven / driver)" value={s.ratio} onChange={ratio => patch({ ratio })} />
         <Field label="Driver teeth (blank = smallest)" value={s.driver} onChange={driver => patch({ driver })} step={1} min={4} />
@@ -51,6 +52,10 @@ export function ReverseTool() {
             <Row label="Middle gear speed" value={`${fmt(best.driver / idler)} x input`} raw={(best.driver / idler).toFixed(3)} />
           </div>
         )}
+      </section>
+      <section className="pane drawing">
+        <Picture tool="reverse" hue={6} spec={best ? { kind: "gears", teeth: [best.driver, idler, best.driven] } : null}
+          caption={best ? `${best.driver} → ${idler} → ${best.driven}` : undefined} fallback={<p className="visual-empty">Pick a ratio to see the gears</p>} />
       </section>
     </div>
   );

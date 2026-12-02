@@ -2,6 +2,7 @@ import { calculateWheel, parseNumber, round3 } from "../lib/math";
 import { useTool } from "../lib/store";
 import { Field, fmt, Message, Row } from "../components/ui";
 import { WheelDrawing } from "../components/Visuals";
+import { Picture } from "../pictures/Picture";
 
 export function WheelTool() {
   const [s, patch] = useTool("wheel");
@@ -20,7 +21,10 @@ export function WheelTool() {
               <Row label="Compressor value" value={fmt(result.compressorValue)} raw={result.compressorValue.toFixed(3)} />
             </div>}
       </section>
-      <section className="pane drawing"><WheelDrawing size={parseNumber(s.size)} /><p className="caption">{result ? `${s.size.trim()} modules · ${Number(s.size) * 2} plates` : ""}</p></section>
+      <section className="pane drawing">
+        <Picture tool="wheel" hue={1} spec={result ? { kind: "wheel", size: Math.round(parseNumber(s.size)) } : null}
+          caption={result ? `${Math.round(parseNumber(s.size))} modules · ${Math.min(60, Math.round(parseNumber(s.size))) * 2} plates` : undefined} fallback={<WheelDrawing size={parseNumber(s.size)} />} />
+      </section>
     </div>
   );
 }

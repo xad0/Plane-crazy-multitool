@@ -2,6 +2,7 @@ import { calculateCrank, parseNumber, type CrankLayout } from "../lib/math";
 import { useTool } from "../lib/store";
 import { Button, Field, fmt, Message, Row } from "../components/ui";
 import { CrankDrawing } from "../components/Visuals";
+import { Picture } from "../pictures/Picture";
 
 export function CrankTool() {
   const [s, patch] = useTool("crank");
@@ -23,7 +24,10 @@ export function CrankTool() {
               {result.phases.map((phase, i) => <Row key={i} label={`Position ${i + 1}`} value={fmt(phase, "°")} raw={phase.toFixed(3)} />)}
             </div>}
       </section>
-      <section className="pane drawing"><CrankDrawing phases={result?.phases ?? []} /><p className="caption">{result ? `${result.positions} crank positions` : ""}</p></section>
+      <section className="pane drawing">
+        <Picture tool="crank" hue={4} spec={result ? { kind: "engine", layout: s.layout === "V" ? 1 : s.layout === "Boxer" ? 2 : 0, cylinders: Math.round(parseNumber(s.cylinders)) } : null}
+          caption={parseNumber(s.cylinders) > 16 ? "Showing the first 16 cylinders" : undefined} fallback={<CrankDrawing phases={result?.phases ?? []} />} />
+      </section>
     </div>
   );
 }
