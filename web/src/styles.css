@@ -164,6 +164,19 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .swatch-colours i + i { margin-left: -1px; }
 
 /* ── Workspace tiles ───────────────────────────────────────────────────── */
+.dock { height: 100%; overflow: auto; }
+.dock-page { position: relative; }
+.tile.placed { position: absolute; transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease; }
+.dragging .tile.placed:not(.lifted), .seam-active .tile.placed { transition-duration: .12s; }
+.tile.lifted { z-index: 5; transition: none; opacity: .92; box-shadow: 0 10px 30px rgb(0 0 0 / .45); pointer-events: none; }
+.tile-head { cursor: grab; touch-action: none; user-select: none; }
+.dragging .tile-head { cursor: grabbing; }
+.seam { position: absolute; z-index: 3; touch-action: none; }
+.seam.across { cursor: col-resize; }
+.seam.down { cursor: row-resize; }
+.seam::after { content: ""; position: absolute; inset: 0; border-radius: 4px; background: var(--accent); opacity: 0; transition: opacity .12s; }
+.seam:hover::after { opacity: .55; }
+.picker-actions { display: flex; gap: 8px; }
 .workspace { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); grid-auto-rows: minmax(340px, auto); gap: 8px; padding: 8px; }
 .tile { --tint: var(--accent); display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
 .tile-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--tint); }

@@ -1,7 +1,8 @@
+import { read, reconcile, swap, write } from "./tiling";
 import { useSyncExternalStore } from "react";
 import type { CrankLayout, DynoGraphMode } from "./math";
 import type { Accent, ThemeName } from "./theme";
-import { isToolId, type ToolId } from "./tools";
+import { isToolId, TOOLS, type ToolId } from "./tools";
 
 // ── Settings (persisted) ──────────────────────────────────────────────────────
 
@@ -51,16 +52,18 @@ export type Pin = { label: string; value: string };
 export type Pose = { turn: number; yaw: number; pitch: number; zoom: number };
 export type AppState = {
   screen: Screen; solo: ToolId; editing: boolean; collapsed: boolean;
-  tiles: ToolId[]; settings: Settings; tools: ToolStates;
+  tiles: ToolId[]; layout: string; settings: Settings; tools: ToolStates;
   pins: Pin[]; last: Pin | null; status: string; locks: Record<string, Pose>;
 };
 
 const storageKey = "pc-multitool.web.v2", legacyKey = "pc-multitool.web.v1";
 export const defaultStatus = "Click a value to copy it.";
+/** A tool's number in a saved layout, the same as in the desktop app. */
+export const toIndex = (id: ToolId) => TOOLS.findIndex(t => t.id === id);
 const defaultTiles: ToolId[] = ["crank", "wheel", "train", "piston"];
 
-function load(): Pick<AppState, "tiles" | "settings" | "collapsed" | "pins" | "locks"> {
-  const base = { tiles: defaultTiles, settings: defaultSettings, collapsed: false, pins: [] as Pin[], locks: {} as Record<string, Pose> };
+function load(): Pick<AppState, "tiles" | "layout" | "settings" | "collapsed" | "pins" | "locks"> {
+  const base = { tiles: defaultTiles, layout: "", settings: defaultSettings, collapsed: false, pins: [] as Pin[], locks: {} as Record<string, Pose> };
   try {
     // v1 only held settings, so a returning visitor keeps their theme and chart choices.
     const old = JSON.parse(localStorage.getItem(legacyKey) ?? "null");
@@ -77,20 +80,21 @@ function load(): Pick<AppState, "tiles" | "settings" | "collapsed" | "pins" | "l
     const locks: Record<string, Pose> = {};
     for (const [tool, pose] of Object.entries(saved?.locks ?? {}) as Array<[string, Pose]>)
       if (isToolId(tool) && [pose?.turn, pose?.yaw, pose?.pitch, pose?.zoom].every(Number.isFinite)) locks[tool] = pose;
-    return { tiles, settings, collapsed: Boolean(saved?.collapsed), pins, locks };
+    const layout = typeof saved?.layout === "string" ? reconcile(saved.layout, tiles.map(toIndex)) : "";
+    return { tiles, layout, settings, collapsed: Boolean(saved?.collapsed), pins, locks };
   } catch { return base; }
 }
 
 const persisted = load();
 let state: AppState = {
   screen: "home", solo: "gear", editing: false, collapsed: persisted.collapsed,
-  tiles: persisted.tiles, settings: persisted.settings, tools: defaultTools(persisted.settings),
+  tiles: persisted.tiles, layout: persisted.layout, settings: persisted.settings, tools: defaultTools(persisted.settings),
   pins: persisted.pins, last: null, status: defaultStatus, locks: persisted.locks,
 };
 const listeners = new Set<() => void>();
 
 function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify({ settings: state.settings, tiles: state.tiles, collapsed: state.collapsed, pins: state.pins, locks: state.locks })); } catch { /* storage may be blocked */ }
+  try { localStorage.setItem(storageKey, JSON.stringify({ settings: state.settings, tiles: state.tiles, layout: state.layout, collapsed: state.collapsed, pins: state.pins, locks: state.locks })); } catch { /* storage may be blocked */ }
 }
 
 export function update(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
@@ -117,15 +121,21 @@ export const go = (screen: Screen, editing = false) => update({ screen, editing 
 export const toggleSidebar = () => update(s => ({ collapsed: !s.collapsed }));
 
 export function toggleTile(id: ToolId) {
-  update(s => ({ tiles: s.tiles.includes(id) ? s.tiles.filter(t => t !== id) : [...s.tiles, id] }));
+  update(s => {
+    const tiles = s.tiles.includes(id) ? s.tiles.filter(t => t !== id) : [...s.tiles, id];
+    return { tiles, layout: reconcile(s.layout, tiles.map(toIndex)) };
+  });
 }
+export const setLayout = (layout: string) => update({ layout });
 export function moveTile(id: ToolId, by: -1 | 1) {
   update(s => {
     const from = s.tiles.indexOf(id), to = from + by;
     if (from < 0 || to < 0 || to >= s.tiles.length) return {};
     const tiles = [...s.tiles];
     [tiles[from], tiles[to]] = [tiles[to], tiles[from]];
-    return { tiles };
+    // An arranged layout swaps the two tiles' places too.
+    const tree = read(s.layout);
+    return { tiles, layout: tree ? write(swap(tree, toIndex(id), toIndex(s.tiles[to]))) : s.layout };
   });
 }
 
