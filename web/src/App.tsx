@@ -4,6 +4,7 @@ import { Button } from "./components/ui";
 import { runSearch } from "./lib/search";
 import { copy, pinLast, unpin, useApp } from "./lib/store";
 import { applyTheme } from "./lib/theme";
+import { Builds } from "./screens/Builds";
 import { Home } from "./screens/Home";
 import { Settings } from "./screens/Settings";
 import { Solo } from "./screens/Solo";
@@ -56,6 +57,7 @@ export function App() {
           {app.screen === "home" && <Home />}
           {app.screen === "tool" && <Solo id={app.solo} />}
           {app.screen === "tools" && <ToolsMenu />}
+          {app.screen === "builds" && <Builds />}
           {app.screen === "settings" && <Settings />}
         </div>
         <footer className="statusbar">

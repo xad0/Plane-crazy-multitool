@@ -46,13 +46,15 @@ const defaultTools = (settings: Settings): ToolStates => ({
 
 // ── App state ────────────────────────────────────────────────────────────────
 
-export type Screen = "home" | "tool" | "tools" | "settings";
+export type Screen = "home" | "tool" | "tools" | "builds" | "settings";
+/** Saved tool inputs and dyno data. Pinned builds show in the sidebar. */
+export type Build = { name: string; tools: Omit<ToolStates, "dyno"> & { dyno: { rows: DynoRow[]; mode: DynoGraphMode } }; pinned: boolean };
 export type Pin = { label: string; value: string };
 /** A 3D picture held at one view. `turn` is the spin angle it was locked at. */
 export type Pose = { turn: number; yaw: number; pitch: number; zoom: number };
 export type AppState = {
   screen: Screen; solo: ToolId; editing: boolean; collapsed: boolean;
-  tiles: ToolId[]; layout: string; settings: Settings; tools: ToolStates;
+  tiles: ToolId[]; layout: string; builds: Build[]; settings: Settings; tools: ToolStates;
   pins: Pin[]; last: Pin | null; status: string; locks: Record<string, Pose>;
 };
 
@@ -62,8 +64,8 @@ export const defaultStatus = "Click a value to copy it.";
 export const toIndex = (id: ToolId) => TOOLS.findIndex(t => t.id === id);
 const defaultTiles: ToolId[] = ["crank", "wheel", "train", "piston"];
 
-function load(): Pick<AppState, "tiles" | "layout" | "settings" | "collapsed" | "pins" | "locks"> {
-  const base = { tiles: defaultTiles, layout: "", settings: defaultSettings, collapsed: false, pins: [] as Pin[], locks: {} as Record<string, Pose> };
+function load(): Pick<AppState, "tiles" | "layout" | "builds" | "settings" | "collapsed" | "pins" | "locks"> {
+  const base = { tiles: defaultTiles, layout: "", builds: [] as Build[], settings: defaultSettings, collapsed: false, pins: [] as Pin[], locks: {} as Record<string, Pose> };
   try {
     // v1 only held settings, so a returning visitor keeps their theme and chart choices.
     const old = JSON.parse(localStorage.getItem(legacyKey) ?? "null");
@@ -81,20 +83,21 @@ function load(): Pick<AppState, "tiles" | "layout" | "settings" | "collapsed" | 
     for (const [tool, pose] of Object.entries(saved?.locks ?? {}) as Array<[string, Pose]>)
       if (isToolId(tool) && [pose?.turn, pose?.yaw, pose?.pitch, pose?.zoom].every(Number.isFinite)) locks[tool] = pose;
     const layout = typeof saved?.layout === "string" ? reconcile(saved.layout, tiles.map(toIndex)) : "";
-    return { tiles, layout, settings, collapsed: Boolean(saved?.collapsed), pins, locks };
+    const builds: Build[] = Array.isArray(saved?.builds) ? saved.builds.filter((b: Build) => typeof b?.name === "string" && b.name && b.tools && Array.isArray(b.tools.dyno?.rows)).map((b: Build) => ({ ...b, pinned: Boolean(b.pinned) })) : [];
+    return { tiles, layout, builds, settings, collapsed: Boolean(saved?.collapsed), pins, locks };
   } catch { return base; }
 }
 
 const persisted = load();
 let state: AppState = {
   screen: "home", solo: "gear", editing: false, collapsed: persisted.collapsed,
-  tiles: persisted.tiles, layout: persisted.layout, settings: persisted.settings, tools: defaultTools(persisted.settings),
+  tiles: persisted.tiles, layout: persisted.layout, builds: persisted.builds, settings: persisted.settings, tools: defaultTools(persisted.settings),
   pins: persisted.pins, last: null, status: defaultStatus, locks: persisted.locks,
 };
 const listeners = new Set<() => void>();
 
 function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify({ settings: state.settings, tiles: state.tiles, layout: state.layout, collapsed: state.collapsed, pins: state.pins, locks: state.locks })); } catch { /* storage may be blocked */ }
+  try { localStorage.setItem(storageKey, JSON.stringify({ settings: state.settings, tiles: state.tiles, layout: state.layout, builds: state.builds, collapsed: state.collapsed, pins: state.pins, locks: state.locks })); } catch { /* storage may be blocked */ }
 }
 
 export function update(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
@@ -137,6 +140,38 @@ export function moveTile(id: ToolId, by: -1 | 1) {
     const tree = read(s.layout);
     return { tiles, layout: tree ? write(swap(tree, toIndex(id), toIndex(s.tiles[to]))) : s.layout };
   });
+}
+
+// ── Builds ────────────────────────────────────────────────────────────────────
+
+const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
+const snapshot = (tools: ToolStates): Build["tools"] => { const { kept: _kept, ...dyno } = tools.dyno; return clone({ ...tools, dyno }); };
+
+/** Saves the current inputs under a name. The same name replaces. */
+export function saveBuild(name: string) {
+  const clean = name.trim();
+  if (!clean) { say("Give the build a name first."); return false; }
+  update(s => {
+    const old = s.builds.findIndex(b => b.name === clean), build: Build = { name: clean, tools: snapshot(s.tools), pinned: s.builds[old]?.pinned ?? false };
+    return { builds: old >= 0 ? s.builds.map((b, i) => (i === old ? build : b)) : [...s.builds, build] };
+  });
+  say(`Saved ${clean}`);
+  return true;
+}
+export function loadBuild(index: number) {
+  const build = getState().builds[index];
+  if (!build) return;
+  update(s => ({ tools: { ...s.tools, ...clone(build.tools), dyno: { ...s.tools.dyno, ...clone(build.tools.dyno) } }, screen: "home", editing: false }));
+  say(`Loaded ${build.name}`);
+}
+export const deleteBuild = (index: number) => update(s => ({ builds: s.builds.filter((_, i) => i !== index) }));
+export const pinBuild = (index: number) => update(s => ({ builds: s.builds.map((b, i) => (i === index ? { ...b, pinned: !b.pinned } : b)) }));
+/** Draws a saved build's dyno run behind the current one. */
+export function compareBuild(index: number) {
+  const build = getState().builds[index], rows = build?.tools.dyno.rows.filter(r => r.sps.trim() && r.torque.trim());
+  if (!build || !rows?.length) { say(`${build?.name ?? "That build"} has no dyno data.`); return; }
+  update(s => ({ tools: { ...s.tools, dyno: { ...s.tools.dyno, kept: [...s.tools.dyno.kept.filter(r => r.name !== build.name), { name: build.name, rows: clone(rows) }].slice(-6) } }, screen: "tool", solo: "dyno", editing: false }));
+  say(`${build.name} drawn behind the current dyno`);
 }
 
 let statusTimer: ReturnType<typeof setTimeout> | undefined;
