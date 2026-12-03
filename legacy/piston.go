@@ -254,7 +254,7 @@ func (m model) handlePistonMouse(
 	fieldX1 := inputX + 2
 	fieldX2 := fieldX1 + fieldWidth
 
-	contentY := msg.Y - 2
+	contentY := msg.Y - 2 - toolPadY(m.height)
 
 	// CRANK DISTANCE field.
 	if (contentY == 3 || contentY == 4) &&
@@ -422,11 +422,10 @@ func (m model) viewPiston() tea.View {
 				),
 				valueField,
 				"",
-				labelStyle.Render(
-					"[TAB] Next field    [ENTER/E] Edit",
-				),
-				labelStyle.Render(
-					"[C] Customize    [ESC] Back",
+				renderHints(
+					p,
+					calculatorLeftWidth(width)-4,
+					"[TAB] Next field  [ENTER/E] Edit  [C] Customize  [ESC] Back",
 				),
 			},
 			"\n",
@@ -600,7 +599,8 @@ func (m model) viewPiston() tea.View {
 				lipgloss.NewStyle().
 					Width(panelWidth).
 					Height(panelHeight).
-					Padding(1, 2).
+					MaxHeight(panelHeight).
+					Padding(toolPadY(height), 2).
 					Foreground(p.text)
 
 			if m.cfg.Appearance.Background !=
@@ -612,7 +612,7 @@ func (m model) viewPiston() tea.View {
 					)
 			}
 
-			return style.Render(content)
+			return paintBG(style.Render(content), solidBG(m, p.panel))
 		}
 
 	leftPanel :=
@@ -625,7 +625,8 @@ func (m model) viewPiston() tea.View {
 		lipgloss.NewStyle().
 			Width(rightWidth).
 			Height(panelHeight).
-			Padding(1, 2).
+			MaxHeight(panelHeight).
+			Padding(toolPadY(height), 2).
 			Foreground(p.text)
 
 	if m.cfg.Appearance.Background != "transparent" {
@@ -634,9 +635,9 @@ func (m model) viewPiston() tea.View {
 	}
 
 	rightPanel :=
-		rightPanelStyle.Render(
+		paintBG(rightPanelStyle.Render(
 			rightContent,
-		)
+		), solidBG(m, p.panel))
 
 	dividerLines :=
 		make(
@@ -654,6 +655,7 @@ func (m model) viewPiston() tea.View {
 		lipgloss.NewStyle().
 			Width(1).
 			Height(panelHeight).
+			MaxHeight(panelHeight).
 			Foreground(p.border).
 			Render(
 				strings.Join(
@@ -685,11 +687,11 @@ func (m model) viewPiston() tea.View {
 			)
 	}
 
-	titleText :=
-		"PC MULTITOOL  •  PISTON LENGTH CALCULATOR"
-
-	authorText :=
-		"Made by Xad0"
+	titleText, authorText := fitBarText(
+		"PC MULTITOOL  •  PISTON LENGTH CALCULATOR",
+		"Made by Xad0",
+		width,
+	)
 
 	titleStyleTop :=
 		lipgloss.NewStyle().
@@ -749,6 +751,7 @@ func (m model) viewPiston() tea.View {
 				author,
 			),
 		)
+	top = paintBG(top, solidBG(m, p.surface))
 
 	content :=
 		strings.Join(

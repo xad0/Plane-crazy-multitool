@@ -228,7 +228,7 @@ func (m model) handleWheelMouse(
 		inputX = leftWidth + 1
 	}
 
-	contentY := msg.Y - 2
+	contentY := msg.Y - 2 - toolPadY(m.height)
 
 	if contentY < 0 || contentY >= panelHeight {
 		m.wheelTireInput.Blur()
@@ -349,11 +349,10 @@ func (m model) viewWheel() tea.View {
 			leftLines,
 			tireField,
 			"",
-			labelStyle.Render(
-				"[ENTER / E] Edit tire size",
-			),
-			labelStyle.Render(
-				"[C] Customize    [ESC] Back",
+			renderHints(
+				p,
+				calculatorLeftWidth(width)-4,
+				"[ENTER / E] Edit tire size  [C] Customize  [ESC] Back",
 			),
 		)
 
@@ -490,7 +489,8 @@ func (m model) viewWheel() tea.View {
 				lipgloss.NewStyle().
 					Width(panelWidth).
 					Height(panelHeight).
-					Padding(1, 2).
+					MaxHeight(panelHeight).
+					Padding(toolPadY(height), 2).
 					Foreground(p.text)
 
 			if m.cfg.Appearance.Background !=
@@ -502,7 +502,7 @@ func (m model) viewWheel() tea.View {
 					)
 			}
 
-			return style.Render(content)
+			return paintBG(style.Render(content), solidBG(m, p.panel))
 		}
 
 	leftPanel :=
@@ -531,6 +531,7 @@ func (m model) viewWheel() tea.View {
 		lipgloss.NewStyle().
 			Width(1).
 			Height(panelHeight).
+			MaxHeight(panelHeight).
 			Foreground(p.border).
 			Render(
 				strings.Join(
@@ -563,8 +564,11 @@ func (m model) viewWheel() tea.View {
 	// Top bar
 	// ─────────────────────────────────────────────────────────
 
-	wheelTitleText := "PC MULTITOOL  •  WHEEL CALCULATOR"
-	wheelAuthorText := "Made by Xad0"
+	wheelTitleText, wheelAuthorText := fitBarText(
+		"PC MULTITOOL  •  WHEEL CALCULATOR",
+		"Made by Xad0",
+		width,
+	)
 
 	wheelTitleStyle := lipgloss.NewStyle().
 		Bold(true).
@@ -608,6 +612,7 @@ func (m model) viewWheel() tea.View {
 			wheelAuthor,
 		),
 	)
+	wheelTopBar = paintBG(wheelTopBar, solidBG(m, p.surface))
 
 	content :=
 		strings.Join(

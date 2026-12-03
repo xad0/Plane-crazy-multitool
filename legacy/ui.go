@@ -549,18 +549,21 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // PC Multitool launcher
 // ─────────────────────────────────────────────────────────────
 
+// homeItems lists the home screen entries in display order.
+var homeItems = []string{
+	"Gear Calculator",
+	"Crank Angle Calculator",
+	"Wheel Calculator",
+	"Dyno",
+	"Piston Length Calculator",
+	"Settings",
+	"Updates",
+	"About",
+	"Quit",
+}
+
 func (m model) updateHome(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
-	items := []string{
-		"Gear Calculator",
-		"Crank Angle Calculator",
-		"Wheel Calculator",
-		"Dyno",
-		"Piston Length Calculator",
-		"Settings",
-		"Updates",
-		"About",
-		"Quit",
-	}
+	items := homeItems
 
 	switch msg.String() {
 
@@ -666,16 +669,15 @@ func (m model) viewHome() tea.View {
 		height = 1
 	}
 
-	items := []string{
-		"Gear Calculator",
-		"Crank Angle Calculator",
-		"Wheel Calculator",
-		"Dyno",
-		"Piston Length Calculator",
-		"Settings",
-		"Updates",
-		"About",
-		"Quit",
+	boxWidth := 56
+
+	if boxWidth > width-4 {
+		boxWidth =
+			width - 4
+	}
+
+	if boxWidth < 1 {
+		boxWidth = 1
 	}
 
 	titleStyle :=
@@ -689,69 +691,65 @@ func (m model) viewHome() tea.View {
 
 	itemStyle :=
 		lipgloss.NewStyle().
+			Width(boxWidth).
 			Foreground(p.text)
 
 	selectedStyle :=
-		lipgloss.NewStyle().
+		itemStyle.
 			Bold(true).
-			Foreground(p.accent)
+			Foreground(p.accent).
+			Background(p.surface)
 
-	var lines []string
-
-	lines =
-		append(
-			lines,
-			"",
-			titleStyle.Render(
-				"PC MULTITOOL",
-			),
-			"",
-			subtitleStyle.Render(
-				"Plane Crazy Engineering Tools",
-			),
-		)
+	// Keep this block exactly homeBlockHeight rows tall: mouse
+	// hit-testing depends on the row of each item.
+	status := ""
 
 	if m.startupMessage != "" {
-		lines =
-			append(
-				lines,
-				"",
-				subtitleStyle.Render(
-					"✓ Updated to "+m.startupMessage,
-				),
-			)
-
-		lines =
-			append(
-				lines,
-				"",
-			)
-	} else {
-		lines =
-			append(
-				lines,
-				"",
+		status =
+			subtitleStyle.Render(
+				"✓ Updated to " + m.startupMessage,
 			)
 	}
 
-	for i, item := range items {
+	lines :=
+		[]string{
+			titleStyle.Render(
+				"PC MULTITOOL",
+			),
+			subtitleStyle.Render(
+				"Plane Crazy Engineering Tools",
+			),
+			"",
+			status,
+			"",
+		}
 
-		prefix := "  "
-		style := itemStyle
-		text := item
+	for i, item := range homeItems {
+
+		style :=
+			itemStyle
+
+		marker :=
+			lipgloss.NewStyle().
+				Foreground(toolHue(i)).
+				Render("●")
 
 		if i == m.homeIndex {
 
-			prefix = "> "
 			style =
 				selectedStyle
+
+			marker =
+				lipgloss.NewStyle().
+					Foreground(p.accent).
+					Render("▌")
 		}
 
 		lines =
 			append(
 				lines,
 				style.Render(
-					prefix+text,
+					marker+" "+item,
 				),
 			)
 	}
@@ -760,34 +758,18 @@ func (m model) viewHome() tea.View {
 		append(
 			lines,
 			"",
-			subtitleStyle.Render(
-				"[↑↓] Select    [ENTER] Open    [Q] Quit",
-			),
+			paintBG(renderHints(
+				p,
+				boxWidth,
+				"[↑↓] Select  [ENTER] Open  [Q] Quit",
+			), solidBG(m, p.background)),
 		)
 
-	content :=
+	block :=
 		strings.Join(
 			lines,
 			"\n",
 		)
-
-	boxWidth := 56
-
-	if boxWidth > width-4 {
-		boxWidth =
-			width - 4
-	}
-
-	if boxWidth < 1 {
-		boxWidth = 1
-	}
-
-	box :=
-		lipgloss.NewStyle().
-			Width(boxWidth).
-			Padding(2, 4).
-			Foreground(p.text).
-			Render(content)
 
 	output :=
 		lipgloss.Place(
@@ -795,7 +777,7 @@ func (m model) viewHome() tea.View {
 			height,
 			lipgloss.Center,
 			lipgloss.Center,
-			box,
+			block,
 		)
 
 	view :=
@@ -3268,56 +3250,23 @@ func (m model) menuMouseIndex(
 		height = 1
 	}
 
-	// renderMenu:
-	//
-	//   vertical content:
-	//     title
-	//     blank
-	//     items...
-	//     blank
-	//     controls
-	//
-	//   box padding: 2 top + 2 bottom
-	//   box border: 1 top + 1 bottom
-	//
-	// Therefore:
-	//
-	//   boxHeight = itemCount + 10
-	//
-	// The first item begins 5 rows below the box top:
-	//
-	//   1 border
-	//   2 padding
-	//   1 title
-	//   1 blank
-	boxHeight :=
-		itemCount + 10
-
-	boxTop :=
-		(height - boxHeight) / 2
-
-	firstItemY :=
-		boxTop + 5
+	geo :=
+		menuLayout(
+			itemCount,
+			width,
+			height,
+		)
 
 	index :=
-		msg.Y - firstItemY
+		msg.Y - geo.firstItem
 
 	if index < 0 ||
 		index >= itemCount {
-
 		return 0, false
 	}
 
-	// renderMenu has a fixed width of 62 plus:
-	// 3 left padding + 3 right padding + 2 borders.
-	boxWidth := 70
-
-	boxLeft :=
-		(width - boxWidth) / 2
-
-	if msg.X < boxLeft ||
-		msg.X >= boxLeft+boxWidth {
-
+	if msg.X < geo.left ||
+		msg.X >= geo.left+geo.width {
 		return 0, false
 	}
 
@@ -3359,6 +3308,8 @@ func (m model) handleMenuMouse(
 		itemCount = 9
 	case pageReset:
 		itemCount = 2
+	case pageReference:
+		itemCount = 10
 	default:
 		return false, m, nil
 	}
@@ -3394,6 +3345,10 @@ func (m model) handleMenuMouse(
 	case pageThemes:
 		m.themeIndex = index
 		next, cmd := m.updateThemes(enter)
+		return true, next, cmd
+	case pageReference:
+		m.referenceIndex = index
+		next, cmd := m.updateReference(enter)
 		return true, next, cmd
 	case pageFlavors:
 		m.catppuccinFlavorIndex = index
@@ -3433,25 +3388,11 @@ func (m model) handleMouse(
 
 	if m.page == pageHome {
 
-		items := []string{
-			"Gear Calculator",
-			"Crank Angle Calculator",
-			"Wheel Calculator",
-			"Dyno",
-			"Piston Length Calculator",
-			"Settings",
-			"Updates",
-			"About",
-			"Quit",
-		}
+		items := homeItems
 
-		// Home uses viewHome(), not renderMenu(), so it has
-		// different padding/height geometry.
-		boxHeight := 20
-		boxTop := (m.height - boxHeight) / 2
-
+		// Row of the first entry in viewHome's centered block.
 		firstItemY :=
-			boxTop + 7
+			homeTop(m.height) + 5
 
 		index :=
 			msg.Y - firstItemY
@@ -3744,7 +3685,8 @@ func (m model) View() tea.View {
 	}
 
 	p := getPalette(m.theme, m.accent)
-	view.SetContent(m.copy.finalizeContent(view.Content, p))
+	content := clipScreen(view.Content, m.width, m.height)
+	view.SetContent(m.copy.finalizeContent(content, p))
 
 	// CellMotion only reports movement while a button is held. Hover-based copy
 	// highlighting needs AllMotion, limited to calculator screens.
@@ -3780,6 +3722,18 @@ func (m model) renderMenu(
 		height = 1
 	}
 
+	geo :=
+		menuLayout(
+			len(items),
+			width,
+			height,
+		)
+
+	innerWidth :=
+		geo.width -
+			menuBorderWidth -
+			2*menuPadX
+
 	var lines []string
 
 	lines =
@@ -3794,22 +3748,20 @@ func (m model) renderMenu(
 
 	for i, item := range items {
 
+		style :=
+			lipgloss.NewStyle().
+				Width(innerWidth).
+				Foreground(p.text)
+
 		prefix :=
 			"  "
 
-		if i ==
-			selected {
+		if i == selected {
 
 			prefix =
-				"> "
-		}
-
-		style :=
-			lipgloss.NewStyle().
-				Foreground(p.text)
-
-		if i ==
-			selected {
+				lipgloss.NewStyle().
+					Foreground(p.accent).
+					Render("▌ ")
 
 			style =
 				style.
@@ -3827,26 +3779,33 @@ func (m model) renderMenu(
 			)
 	}
 
+	if geo.hintGap {
+		lines =
+			append(
+				lines,
+				"",
+			)
+	}
+
 	lines =
 		append(
 			lines,
-			"",
-			lipgloss.NewStyle().
-				Foreground(p.muted).
-				Render(
-					"[↑↓] Select    [ENTER] Choose    [ESC] Back",
-				),
+			paintBG(renderHints(
+				p,
+				innerWidth,
+				menuHintText,
+			), p.panel),
 		)
 
 	box :=
 		lipgloss.NewStyle().
-			Width(62).
-			Padding(2, 3).
+			Width(geo.width-menuBorderWidth).
+			Padding(geo.padY, menuPadX).
 			Background(p.panel).
 			Border(
-				lipgloss.NormalBorder(),
+				lipgloss.RoundedBorder(),
 			).
-			BorderForeground(p.border).
+			BorderForeground(p.accent).
 			Render(
 				strings.Join(
 					lines,
@@ -4238,167 +4197,12 @@ func (m model) viewReference() tea.View {
 			"Back",
 		}
 
-	return m.renderReferenceMenu(
+	return m.renderMenu(
 		"REFERENCE CHART",
 		items,
 		m.referenceIndex,
 		p,
 	)
-}
-
-func (m model) renderReferenceMenu(
-	title string,
-	items []string,
-	selected int,
-	p palette,
-) tea.View {
-
-	width :=
-		m.width
-
-	height :=
-		m.height
-
-	if width < 1 {
-		width = 1
-	}
-
-	if height < 1 {
-		height = 1
-	}
-
-	boxHeight :=
-		20
-
-	if boxHeight >
-		height-2 {
-
-		boxHeight =
-			height - 2
-	}
-
-	if boxHeight < 1 {
-		boxHeight = 1
-	}
-
-	var lines []string
-
-	titleStyle :=
-		lipgloss.NewStyle().
-			Bold(true).
-			Foreground(p.accent)
-
-	textStyle :=
-		lipgloss.NewStyle().
-			Foreground(p.text)
-
-	selectedStyle :=
-		lipgloss.NewStyle().
-			Foreground(p.accent).
-			Background(p.surface).
-			Bold(true)
-
-	lines =
-		append(
-			lines,
-			titleStyle.Render(title),
-			"",
-		)
-
-	for i, item := range items {
-
-		prefix :=
-			"  "
-
-		style :=
-			textStyle
-
-		if i == selected {
-
-			prefix =
-				"> "
-
-			style =
-				selectedStyle
-		}
-
-		lines =
-			append(
-				lines,
-				style.Render(
-					prefix+item,
-				),
-			)
-	}
-
-	lines =
-		append(
-			lines,
-			"",
-			lipgloss.NewStyle().
-				Foreground(p.muted).
-				Render(
-					"[↑↓] Select    [ENTER] Edit    [ESC] Back",
-				),
-		)
-
-	boxWidth :=
-		76
-
-	if boxWidth >
-		width-4 {
-
-		boxWidth =
-			width - 4
-	}
-
-	if boxWidth < 20 {
-		boxWidth = width
-	}
-
-	box :=
-		lipgloss.NewStyle().
-			Width(boxWidth).
-			Height(boxHeight).
-			Padding(2, 3).
-			Background(p.panel).
-			Border(
-				lipgloss.NormalBorder(),
-			).
-			BorderForeground(p.border).
-			Render(
-				strings.Join(
-					lines,
-					"\n",
-				),
-			)
-
-	output :=
-		lipgloss.Place(
-			width,
-			height,
-			lipgloss.Center,
-			lipgloss.Center,
-			box,
-		)
-
-	view :=
-		tea.NewView(
-			output,
-		)
-
-	view.AltScreen = true
-	view.MouseMode =
-		tea.MouseModeCellMotion
-
-	if m.cfg.Appearance.Background !=
-		"transparent" {
-
-		view.BackgroundColor =
-			p.background
-	}
-
-	return view
 }
 
 func (m model) viewCalculator() tea.View {
@@ -4569,7 +4373,7 @@ func (m model) viewAbout() tea.View {
 	}
 
 	rendered :=
-		box.Render(content)
+		paintBG(box.Render(content), solidBG(m, p.panel))
 
 	output :=
 		lipgloss.Place(
@@ -5807,6 +5611,7 @@ func (m model) renderPanel(
 		lipgloss.NewStyle().
 			Width(width).
 			Height(height).
+			MaxHeight(height).
 			Padding(0, 2).
 			Foreground(p.text)
 
@@ -5820,7 +5625,7 @@ func (m model) renderPanel(
 			)
 	}
 
-	return style.Render(content)
+	return paintBG(style.Render(content), solidBG(m, p.panel))
 }
 
 func (m model) renderSinglePanel(
@@ -5883,12 +5688,21 @@ func (m model) renderBottomBar(
 ) string {
 
 	text :=
-		"[E] Edit teeth    [R] Edit compressors    [C] Customize    [Q] Quit"
+		renderHints(
+			p,
+			width-2,
+			"[E] Edit teeth    [R] Edit compressors    [C] Customize    [Q] Quit",
+		)
+
+	if !m.cfg.Appearance.BottomBarTransparent {
+		text = paintBG(text, solidBG(m, p.surface))
+	}
 
 	style :=
 		lipgloss.NewStyle().
 			Width(width).
 			Height(2).
+			Padding(0, 1).
 			Foreground(p.muted)
 
 	if !m.cfg.Appearance.BottomBarTransparent &&
