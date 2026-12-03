@@ -1,3 +1,4 @@
+import { readLayouts, withLayout, type SavedLayout } from "./layouts";
 import { read, reconcile, swap, write } from "./tiling";
 import { useSyncExternalStore } from "react";
 import type { CrankLayout, DynoGraphMode } from "./math";
@@ -54,7 +55,7 @@ export type Pin = { label: string; value: string };
 export type Pose = { turn: number; yaw: number; pitch: number; zoom: number };
 export type AppState = {
   screen: Screen; solo: ToolId; editing: boolean; collapsed: boolean;
-  tiles: ToolId[]; layout: string; builds: Build[]; settings: Settings; tools: ToolStates;
+  tiles: ToolId[]; layout: string; builds: Build[]; layouts: SavedLayout[]; settings: Settings; tools: ToolStates;
   pins: Pin[]; last: Pin | null; status: string; locks: Record<string, Pose>;
 };
 
@@ -64,8 +65,8 @@ export const defaultStatus = "Click a value to copy it.";
 export const toIndex = (id: ToolId) => TOOLS.findIndex(t => t.id === id);
 const defaultTiles: ToolId[] = ["crank", "wheel", "train", "piston"];
 
-function load(): Pick<AppState, "tiles" | "layout" | "builds" | "settings" | "collapsed" | "pins" | "locks"> {
-  const base = { tiles: defaultTiles, layout: "", builds: [] as Build[], settings: defaultSettings, collapsed: false, pins: [] as Pin[], locks: {} as Record<string, Pose> };
+function load(): Pick<AppState, "tiles" | "layout" | "builds" | "layouts" | "settings" | "collapsed" | "pins" | "locks"> {
+  const base = { tiles: defaultTiles, layout: "", builds: [] as Build[], layouts: [] as SavedLayout[], settings: defaultSettings, collapsed: false, pins: [] as Pin[], locks: {} as Record<string, Pose> };
   try {
     // v1 only held settings, so a returning visitor keeps their theme and chart choices.
     const old = JSON.parse(localStorage.getItem(legacyKey) ?? "null");
@@ -84,20 +85,20 @@ function load(): Pick<AppState, "tiles" | "layout" | "builds" | "settings" | "co
       if (isToolId(tool) && [pose?.turn, pose?.yaw, pose?.pitch, pose?.zoom].every(Number.isFinite)) locks[tool] = pose;
     const layout = typeof saved?.layout === "string" ? reconcile(saved.layout, tiles.map(toIndex)) : "";
     const builds: Build[] = Array.isArray(saved?.builds) ? saved.builds.filter((b: Build) => typeof b?.name === "string" && b.name && b.tools && Array.isArray(b.tools.dyno?.rows)).map((b: Build) => ({ ...b, pinned: Boolean(b.pinned) })) : [];
-    return { tiles, layout, builds, settings, collapsed: Boolean(saved?.collapsed), pins, locks };
+    return { tiles, layout, builds, layouts: readLayouts(saved?.layouts), settings, collapsed: Boolean(saved?.collapsed), pins, locks };
   } catch { return base; }
 }
 
 const persisted = load();
 let state: AppState = {
   screen: "home", solo: "gear", editing: false, collapsed: persisted.collapsed,
-  tiles: persisted.tiles, layout: persisted.layout, builds: persisted.builds, settings: persisted.settings, tools: defaultTools(persisted.settings),
+  tiles: persisted.tiles, layout: persisted.layout, builds: persisted.builds, layouts: persisted.layouts, settings: persisted.settings, tools: defaultTools(persisted.settings),
   pins: persisted.pins, last: null, status: defaultStatus, locks: persisted.locks,
 };
 const listeners = new Set<() => void>();
 
 function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify({ settings: state.settings, tiles: state.tiles, layout: state.layout, builds: state.builds, collapsed: state.collapsed, pins: state.pins, locks: state.locks })); } catch { /* storage may be blocked */ }
+  try { localStorage.setItem(storageKey, JSON.stringify({ settings: state.settings, tiles: state.tiles, layout: state.layout, builds: state.builds, layouts: state.layouts, collapsed: state.collapsed, pins: state.pins, locks: state.locks })); } catch { /* storage may be blocked */ }
 }
 
 export function update(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
@@ -141,6 +142,25 @@ export function moveTile(id: ToolId, by: -1 | 1) {
     return { tiles, layout: tree ? write(swap(tree, toIndex(id), toIndex(s.tiles[to]))) : s.layout };
   });
 }
+
+// ── Saved layouts ─────────────────────────────────────────────────────────────
+
+/** Keeps the open tools and where they sit. The same name replaces. */
+export function saveLayout(name: string) {
+  const clean = name.trim();
+  if (!clean) { say("Give the layout a name first."); return false; }
+  if (state.tiles.length === 0) { say("Choose at least one tool first."); return false; }
+  update(s => ({ layouts: withLayout(s.layouts, { name: clean, tiles: s.tiles, layout: s.layout }) }));
+  say(`Saved layout ${clean}`);
+  return true;
+}
+export function applyLayout(index: number) {
+  const saved = state.layouts[index];
+  if (!saved) return;
+  update({ tiles: [...saved.tiles], layout: saved.layout });
+  say(`Applied layout ${saved.name}`);
+}
+export const deleteLayout = (index: number) => update(s => ({ layouts: s.layouts.filter((_, i) => i !== index) }));
 
 // ── Builds ────────────────────────────────────────────────────────────────────
 

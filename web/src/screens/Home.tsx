@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { moveTile, openTool, toggleTile, go, setLayout, toIndex, useApp } from "../lib/store";
+import { applyLayout, deleteLayout, moveTile, openTool, saveLayout, toggleTile, go, setLayout, toIndex, useApp } from "../lib/store";
 import { arrange, current, drag, resize, seams, write, type Drop, type Rect } from "../lib/tiling";
 import { TOOLS, toolInfo, type ToolId } from "../lib/tools";
 import { Button, Toggle, tint } from "../components/ui";
@@ -32,6 +32,38 @@ function Tile({ id, index, count, rect, lifted, onGrab }: {
   );
 }
 
+/** Named arrangements of Home: save the current one, apply or delete a saved one. */
+function SavedLayouts() {
+  const { layouts, tiles } = useApp();
+  const [name, setName] = useState(""), [sure, setSure] = useState<string | null>(null);
+  return (
+    <section className="saved-layouts">
+      <h2 className="page-title">Saved layouts</h2>
+      <p className="hint">Keeps the open tools and where they sit. The same name replaces.</p>
+      <form className="build-save" onSubmit={e => { e.preventDefault(); if (saveLayout(name)) setName(""); }}>
+        <label className="field"><span>Layout name</span>
+          <input value={name} onChange={e => setName(e.target.value)} maxLength={60} autoComplete="off" spellCheck={false} />
+        </label>
+        <Button solid disabled={tiles.length === 0} onClick={() => { if (saveLayout(name)) setName(""); }}>Save this layout</Button>
+      </form>
+      <ul className="build-list">
+        {layouts.map((l, i) => (
+          <li key={l.name}>
+            <strong>{l.name}</strong>
+            <span className="hint">{l.tiles.map(id => toolInfo(id).name).join(", ")}</span>
+            <span className="build-actions">
+              <Button solid hue={0} onClick={() => applyLayout(i)} label={`Apply ${l.name}`}>Apply</Button>
+              {sure === l.name
+                ? <Button solid hue={3} onClick={() => { deleteLayout(i); setSure(null); }}>Really delete?</Button>
+                : <Button onClick={() => setSure(l.name)}>Delete</Button>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Choose which tools Home shows. */
 function Picker() {
   const { tiles, layout } = useApp();
@@ -46,6 +78,7 @@ function Picker() {
         <Button solid onClick={() => go("home")} disabled={tiles.length === 0}>Done</Button>
         <Button onClick={() => setLayout("")} disabled={!layout}>Reset layout</Button>
       </div>
+      <SavedLayouts />
     </div>
   );
 }
