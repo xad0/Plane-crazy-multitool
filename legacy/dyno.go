@@ -111,12 +111,21 @@ func initialDynoPoints() []dynoPoint {
 	return points
 }
 
+// dynoRowLimit is how many data rows fit in the data panel. Short terminals
+// show fewer rows so the controls below the table stay visible.
+func (m model) dynoRowLimit() int {
+	if m.height < 20 {
+		return 2
+	}
+	return dynoVisibleRows
+}
+
 func (m model) dynoVisibleCount() int {
-	if len(m.dynoPoints) < dynoVisibleRows {
+	if len(m.dynoPoints) < m.dynoRowLimit() {
 		return len(m.dynoPoints)
 	}
 
-	return dynoVisibleRows
+	return m.dynoRowLimit()
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -442,7 +451,7 @@ func (m *model) dynoEnsureVisible() {
 
 	maxScroll :=
 		len(m.dynoPoints) -
-			dynoVisibleRows
+			m.dynoRowLimit()
 
 	if maxScroll < 0 {
 		maxScroll = 0
@@ -455,11 +464,11 @@ func (m *model) dynoEnsureVisible() {
 
 	if row >=
 		m.dynoScroll+
-			dynoVisibleRows {
+			m.dynoRowLimit() {
 
 		m.dynoScroll =
 			row -
-				dynoVisibleRows +
+				m.dynoRowLimit() +
 				1
 	}
 
@@ -530,7 +539,7 @@ func (m *model) dynoScrollBy(
 
 	maxScroll :=
 		len(m.dynoPoints) -
-			dynoVisibleRows
+			m.dynoRowLimit()
 
 	if maxScroll < 0 {
 		maxScroll = 0
@@ -785,7 +794,7 @@ func (m model) handleDynoMouse(
 		graphPanelX = leftWidth + 1
 	}
 	modeX := graphPanelX + 2
-	if msg.Y == 3 {
+	if msg.Y == 3-toolPadShift(m.height) {
 		if msg.X >= modeX && msg.X < modeX+12 {
 			m.dynoMode = dynoGraphBHP
 			return m, nil
@@ -808,10 +817,8 @@ func (m model) handleDynoMouse(
 		dataPanelX = rightWidth + 1
 	}
 
-	const (
-		firstRowY = dynoFirstRowY
-		rowStep   = dynoRowStep
-	)
+	firstRowY := dynoFirstRowY - toolPadShift(m.height)
+	rowStep := dynoRowStep
 
 	spsX1 := dataPanelX + dynoSPSX
 	spsX2 := dataPanelX + dynoSPSX + dynoFieldWidth
@@ -958,6 +965,7 @@ func (m model) dynoInputView(
 
 func (m model) dynoDataView(
 	p palette,
+	innerWidth int,
 ) string {
 
 	const tableWidth = 37
@@ -968,6 +976,7 @@ func (m model) dynoDataView(
 	lineStyle :=
 		lipgloss.NewStyle().
 			Width(tableWidth).
+			MaxWidth(innerWidth).
 			Height(1).
 			Background(panelBG)
 
@@ -1116,7 +1125,8 @@ func (m model) dynoDataView(
 				lineStyle.Render(row),
 			)
 
-		if i != end-1 {
+		// Short terminals drop the rule between rows to save two lines each.
+		if m.height >= 24 && i != end-1 {
 
 			lines =
 				append(
@@ -1158,7 +1168,7 @@ func (m model) dynoDataView(
 		)
 
 	if len(m.dynoPoints) >
-		dynoVisibleRows {
+		m.dynoRowLimit() {
 
 		lines =
 			append(
@@ -1182,22 +1192,17 @@ func (m model) dynoDataView(
 		append(
 			lines,
 			lineStyle.Render(""),
-			lineStyle.Render(
-				mutedStyle.Render(
-					"[↑↓] Navigate  [TAB] Next  [SHIFT+TAB] Previous",
-				),
-			),
-			lineStyle.Render(
-				mutedStyle.Render(
-					"[M] Switch graph  [ENTER/E] Edit  [G] Fullscreen  [C] Customize  [ESC] Back",
-				),
-			),
-			lineStyle.Render(
-				mutedStyle.Render(
-					"[E] Export PNG",
-				),
-			),
 		)
+	for _, hintLine := range strings.Split(
+		renderHints(
+			p,
+			innerWidth,
+			"[↑↓] Navigate  [TAB] Next  [SHIFT+TAB] Previous  [M] Switch graph  [ENTER/E] Edit  [G] Fullscreen  [C] Customize  [ESC] Back  [E] Export PNG",
+		),
+		"\n",
+	) {
+		lines = append(lines, lineStyle.Render(hintLine))
+	}
 
 	return strings.Join(
 		lines,
@@ -1223,14 +1228,19 @@ func dynoGraphView(
 	)
 }
 
-func dynoModeSwitchText(mode dynoGraphMode, p palette) string {
+func dynoModeSwitchText(mode dynoGraphMode, p palette, width int) string {
 	active := lipgloss.NewStyle().Bold(true).Foreground(p.accent).Underline(true)
 	inactive := lipgloss.NewStyle().Foreground(p.muted)
-	first, second := "[BHP vs RPM]", "[Torque vs SPS]"
+	bhp, torque := "[BHP vs RPM]", "[Torque vs SPS]"
+	bhpStyle, torqueStyle := active, inactive
 	if mode == dynoGraphTorque {
-		return lipgloss.JoinHorizontal(lipgloss.Left, inactive.Render(first), " ", active.Render(second))
+		bhpStyle, torqueStyle = inactive, active
 	}
-	return lipgloss.JoinHorizontal(lipgloss.Left, active.Render(first), " ", inactive.Render(second))
+	// Narrow panels stack the two mode chips instead of cutting a label.
+	if lipgloss.Width(bhp)+1+lipgloss.Width(torque) > width {
+		return lipgloss.JoinVertical(lipgloss.Left, bhpStyle.Render(bhp), torqueStyle.Render(torque))
+	}
+	return lipgloss.JoinHorizontal(lipgloss.Left, bhpStyle.Render(bhp), " ", torqueStyle.Render(torque))
 }
 
 func dynoGraphText(
@@ -2564,14 +2574,16 @@ func (m model) viewDyno() tea.View {
 		lipgloss.NewStyle().
 			Width(leftWidth).
 			Height(panelHeight).
-			Padding(1, 2).
+			MaxHeight(panelHeight).
+			Padding(toolPadY(height), 2).
 			Foreground(p.text)
 
 	rightStyle :=
 		lipgloss.NewStyle().
 			Width(rightWidth).
 			Height(panelHeight).
-			Padding(1, 2).
+			MaxHeight(panelHeight).
+			Padding(toolPadY(height), 2).
 			Foreground(p.text)
 
 	if m.cfg.Appearance.Background !=
@@ -2589,18 +2601,25 @@ func (m model) viewDyno() tea.View {
 	}
 
 	leftContent :=
-		strings.Join(
-			[]string{
-				m.dynoDataView(p),
-				"",
-				m.dynoPeaksView(p),
-			},
-			"\n",
-		)
+		lipgloss.NewStyle().
+			MaxWidth(leftWidth - 4).
+			Render(
+				strings.Join(
+					[]string{
+						m.dynoDataView(p, leftWidth-4),
+						"",
+						m.dynoPeaksView(p),
+					},
+					"\n",
+				),
+			)
 
 	leftPanel :=
-		leftStyle.Render(
-			leftContent,
+		paintBG(
+			leftStyle.Render(
+				leftContent,
+			),
+			solidBG(m, p.panel),
 		)
 
 	graphHeight :=
@@ -2614,7 +2633,7 @@ func (m model) viewDyno() tea.View {
 		graphHeight = panelHeight
 	}
 
-	modeSwitch := dynoModeSwitchText(m.dynoMode, p)
+	modeSwitch := dynoModeSwitchText(m.dynoMode, p, rightWidth-4)
 	graph :=
 		dynoGraphText(
 			m.dynoGraphPoints(),
@@ -2640,9 +2659,17 @@ func (m model) viewDyno() tea.View {
 			"\n",
 		)
 
+	rightContent =
+		lipgloss.NewStyle().
+			MaxWidth(rightWidth - 4).
+			Render(rightContent)
+
 	rightPanel :=
-		rightStyle.Render(
-			rightContent,
+		paintBG(
+			rightStyle.Render(
+				rightContent,
+			),
+			solidBG(m, p.panel),
 		)
 
 	dividerLines :=
@@ -2660,6 +2687,7 @@ func (m model) viewDyno() tea.View {
 		lipgloss.NewStyle().
 			Width(1).
 			Height(panelHeight).
+			MaxHeight(panelHeight).
 			Foreground(p.border).
 			Render(
 				strings.Join(
@@ -2704,8 +2732,11 @@ func (m model) viewDyno() tea.View {
 			)
 	}
 
-	dynoTitleText := "PC MULTITOOL  •  DYNO"
-	dynoAuthorText := "Made by Xad0"
+	dynoTitleText, dynoAuthorText := fitBarText(
+		"PC MULTITOOL  •  DYNO",
+		"Made by Xad0",
+		width,
+	)
 
 	dynoTitleStyle := lipgloss.NewStyle().
 		Bold(true).
@@ -2744,13 +2775,16 @@ func (m model) viewDyno() tea.View {
 	}
 
 	dynoTop :=
-		dynoTopStyle.Render(
-			lipgloss.JoinHorizontal(
-				lipgloss.Top,
-				dynoTitle,
-				strings.Repeat(" ", dynoGap),
-				dynoAuthor,
+		paintBG(
+			dynoTopStyle.Render(
+				lipgloss.JoinHorizontal(
+					lipgloss.Top,
+					dynoTitle,
+					strings.Repeat(" ", dynoGap),
+					dynoAuthor,
+				),
 			),
+			solidBG(m, p.surface),
 		)
 
 	content :=
@@ -2813,7 +2847,7 @@ func (m model) viewDynoFullscreen() tea.View {
 				"DYNO • " + dynoGraphModeTitle(m.dynoMode),
 			)
 
-	modeSwitch := dynoModeSwitchText(m.dynoMode, p)
+	modeSwitch := dynoModeSwitchText(m.dynoMode, p, width-6)
 	graph :=
 		dynoGraphText(
 			m.dynoGraphPoints(),
@@ -2824,11 +2858,11 @@ func (m model) viewDynoFullscreen() tea.View {
 		)
 
 	footer :=
-		lipgloss.NewStyle().
-			Foreground(p.muted).
-			Render(
-				"[G / ESC] Back    [M] Graph mode    [E] Export PNG",
-			)
+		paintBG(renderHints(
+			p,
+			width,
+			"[G / ESC] Back    [M] Graph mode    [E] Export PNG",
+		), solidBG(m, p.panel))
 
 	content :=
 		strings.Join(
@@ -2848,7 +2882,8 @@ func (m model) viewDynoFullscreen() tea.View {
 		lipgloss.NewStyle().
 			Width(width).
 			Height(height).
-			Padding(1, 2).
+			MaxHeight(height).
+			Padding(toolPadY(height), 2).
 			Foreground(p.text)
 
 	if m.cfg.Appearance.Background !=

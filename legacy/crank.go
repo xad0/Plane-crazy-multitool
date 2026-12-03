@@ -276,7 +276,7 @@ func (m model) handleCrankMouse(
 		inputX = leftWidth + 1
 	}
 
-	contentY := msg.Y - 2
+	contentY := msg.Y - 2 - toolPadY(m.height)
 
 	if contentY < 0 || contentY >= panelHeight {
 		m.crankCylinderInput.Blur()
@@ -407,14 +407,22 @@ func (m model) viewCrank() tea.View {
 			Border(lipgloss.NormalBorder()).
 			BorderForeground(p.accent)
 
+	// Short terminals drop the spacer rows so the controls still fit.
+	spacer := []string{""}
+	if height < 20 {
+		spacer = nil
+	}
+
 	leftLines := []string{
 		titleStyle.Render(
 			"CRANK ANGLE CALCULATOR",
 		),
-		"",
-		labelStyle.Render("LAYOUT"),
-		"",
 	}
+	leftLines = append(leftLines, spacer...)
+	leftLines = append(leftLines,
+		labelStyle.Render("LAYOUT"),
+	)
+	leftLines = append(leftLines, spacer...)
 
 	layouts := []crankLayout{
 		crankInline,
@@ -444,7 +452,11 @@ func (m model) viewCrank() tea.View {
 	leftLines =
 		append(
 			leftLines,
-			"",
+			spacer...,
+		)
+	leftLines =
+		append(
+			leftLines,
 			labelStyle.Render("CYLINDERS"),
 		)
 
@@ -464,15 +476,19 @@ func (m model) viewCrank() tea.View {
 		append(
 			leftLines,
 			cylinderField,
-			"",
-			labelStyle.Render(
-				"[↑↓ / ←→] Layout",
-			),
-			labelStyle.Render(
-				"[ENTER / E] Edit cylinders",
-			),
-			labelStyle.Render(
-				"[C] Customize    [ESC] Back",
+		)
+	leftLines =
+		append(
+			leftLines,
+			spacer...,
+		)
+	leftLines =
+		append(
+			leftLines,
+			renderHints(
+				p,
+				calculatorLeftWidth(width)-4,
+				"[↑↓ / ←→] Layout  [ENTER / E] Edit cylinders  [C] Customize  [ESC] Back",
 			),
 		)
 
@@ -608,7 +624,8 @@ func (m model) viewCrank() tea.View {
 			lipgloss.NewStyle().
 				Width(panelWidth).
 				Height(panelHeight).
-				Padding(1, 2).
+				MaxHeight(panelHeight).
+				Padding(toolPadY(height), 2).
 				Foreground(p.text)
 
 		if m.cfg.Appearance.Background !=
@@ -618,7 +635,7 @@ func (m model) viewCrank() tea.View {
 				style.Background(p.panel)
 		}
 
-		return style.Render(content)
+		return paintBG(style.Render(content), solidBG(m, p.panel))
 	}
 
 	leftPanel :=
@@ -647,6 +664,7 @@ func (m model) viewCrank() tea.View {
 		lipgloss.NewStyle().
 			Width(1).
 			Height(panelHeight).
+			MaxHeight(panelHeight).
 			Foreground(p.border).
 			Render(
 				strings.Join(
@@ -675,8 +693,11 @@ func (m model) viewCrank() tea.View {
 			)
 	}
 
-	crankTitleText := "PC MULTITOOL  •  CRANK ANGLE CALCULATOR"
-	crankAuthorText := "Made by Xad0"
+	crankTitleText, crankAuthorText := fitBarText(
+		"PC MULTITOOL  •  CRANK ANGLE CALCULATOR",
+		"Made by Xad0",
+		width,
+	)
 
 	crankTitleStyle := lipgloss.NewStyle().
 		Bold(true).
@@ -720,6 +741,7 @@ func (m model) viewCrank() tea.View {
 			crankAuthor,
 		),
 	)
+	crankTopBar = paintBG(crankTopBar, solidBG(m, p.surface))
 
 	content :=
 		strings.Join(

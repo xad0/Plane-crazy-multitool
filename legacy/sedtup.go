@@ -495,11 +495,10 @@ func (m model) viewSetup() tea.View {
 	lines =
 		append(
 			lines,
-			subtitleStyle.Render(
-				"[↑↓] Select    [←→] Change    [ENTER] Edit",
-			),
-			subtitleStyle.Render(
-				"[S] Skip setup    [ESC] Skip setup",
+			renderHints(
+				p,
+				width,
+				"[↑↓] Select  [←→] Change  [ENTER] Edit  [S] Skip setup  [ESC] Skip setup",
 			),
 		)
 
@@ -525,7 +524,7 @@ func (m model) viewSetup() tea.View {
 	}
 
 	rendered :=
-		box.Render(content)
+		paintBG(box.Render(content), solidBG(m, p.panel))
 
 	output :=
 		lipgloss.Place(
