@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calculateCrank, calculateDyno, calculateDynoCurve, dynoPlotCoordinates, formatDynoExportFilename, calculateGear, calculatePiston, calculateWheel, drivenFor, parseDynoPaste, parseNumber, round3, suggestPairs, toothRadius, trainRatio } from "./math";
+import { calculateSmallGear, calculateCrank, calculateDyno, calculateDynoCurve, dynoPlotCoordinates, formatDynoExportFilename, calculateGear, calculatePiston, calculateWheel, drivenFor, parseDynoPaste, parseNumber, round3, suggestPairs, toothRadius, trainRatio } from "./math";
 
 describe("Go-reference math", () => {
   it("matches gear golden values", () => {
@@ -102,5 +102,19 @@ describe("input parsing", () => {
     ]);
     expect(parseDynoPaste("10,5")).toEqual([{ sps: "10", torque: "5" }]);
     expect(parseDynoPaste("")).toEqual([]);
+  });
+});
+
+describe("small gears", () => {
+  it("matches the 0.3 and 0.15 formulas", () => {
+    expect(calculateSmallGear("0.3", 10)).toEqual({ primary: 54, reflected: 72, compression: 1 });
+    expect(calculateSmallGear("0.15", 20)).toEqual({ primary: 72, reflected: 81, compression: 1 });
+    expect(calculateSmallGear("0.3", 3)!.compression).toBeCloseTo(0.3);
+    expect(calculateSmallGear("0.15", 10)!.compression).toBeCloseTo(0.5);
+  });
+  it("rejects teeth outside the size's range", () => {
+    expect(calculateSmallGear("0.3", 11)).toBeNull();
+    expect(calculateSmallGear("0.15", 21)).toBeNull();
+    expect(calculateSmallGear("0.15", 2)).toBeNull();
   });
 });

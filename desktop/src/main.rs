@@ -33,7 +33,35 @@ fn rows(lines: Vec<format::Line>) -> ModelRc<ResultRow> {
     ModelRc::new(VecModel::from(rows))
 }
 
+fn small_size(ui: &Store) -> Option<gear::SmallSize> {
+    match ui.get_gear_size() {
+        1 => Some(gear::SmallSize::Small),
+        2 => Some(gear::SmallSize::Micro),
+        _ => None,
+    }
+}
+
+fn update_small_gear(ui: &Store, size: gear::SmallSize) {
+    let result =
+        format::whole(&ui.get_gear_teeth()).and_then(|teeth| gear::calculate_small(size, teeth));
+    match result {
+        Some(result) => {
+            ui.set_gear_rows(rows(format::small_gear_lines(&result)));
+            ui.set_gear_message(SharedString::new());
+        }
+        None => {
+            ui.set_gear_rows(rows(Vec::new()));
+            ui.set_gear_message(
+                std::format!("Enter a whole tooth count from 3 to {}.", size.largest()).into(),
+            );
+        }
+    }
+}
+
 fn update_gear(ui: &Store) {
+    if let Some(size) = small_size(ui) {
+        return update_small_gear(ui, size);
+    }
     let teeth = format::whole(&ui.get_gear_teeth()).filter(|teeth| *teeth >= 3);
     let manual = if ui.get_gear_auto() {
         None
@@ -73,6 +101,21 @@ fn update_gear(ui: &Store) {
 }
 
 fn update_reference(ui: &Store) {
+    if let Some(size) = small_size(ui) {
+        // The four columns reuse the first four fields of a row.
+        let table: Vec<ReferenceRow> = (3..=size.largest())
+            .filter_map(|teeth| gear::calculate_small(size, teeth))
+            .map(|g| ReferenceRow {
+                teeth: g.teeth.to_string().into(),
+                full: format::fixed(g.primary_angle).into(),
+                half: format::fixed(g.reflected_angle).into(),
+                offset: format::fixed(g.compression).into(),
+                ..Default::default()
+            })
+            .collect();
+        ui.set_reference_rows(ModelRc::new(VecModel::from(table)));
+        return;
+    }
     let smallest = format::whole(&ui.get_reference_min()).unwrap_or(4);
     let largest = format::whole(&ui.get_reference_max()).unwrap_or(20);
     let table: Vec<ReferenceRow> = gear::reference(smallest, largest, MAX_REFERENCE_ROWS)
@@ -412,6 +455,7 @@ fn current_build(ui: &Store, inputs: &VecModel<DynoInput>) -> extras::Build {
             ui.get_reverse_input(),
             ui.get_reverse_middle(),
             ui.get_dyno_mode().to_string().into(),
+            ui.get_gear_size().to_string().into(),
         ]
         .iter()
         .map(ToString::to_string)
@@ -446,6 +490,8 @@ fn load_build(
     let value = |index: usize| -> SharedString {
         build.inputs.get(index).map_or("", String::as_str).into()
     };
+    // Builds saved before gear sizes are 0.5.
+    ui.set_gear_size(value(17).parse().unwrap_or(0));
     ui.set_gear_teeth(value(0));
     ui.set_gear_compressors(value(1));
     ui.set_gear_auto(value(2) == "1");
@@ -470,6 +516,7 @@ fn load_build(
     }
     set_dyno_rows(inputs, &build.dyno);
     update_gear(ui);
+    update_reference(ui);
     update_crank(ui);
     update_wheel(ui);
     update_piston(ui);
@@ -1093,6 +1140,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             change(&|s| *s = Settings::default());
             if let Some(ui) = weak.upgrade() {
                 let store = ui.global::<Store>();
+                store.set_gear_size(0);
                 store.set_reference_min("4".into());
                 store.set_reference_max("20".into());
                 refresh(&store);

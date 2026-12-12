@@ -59,6 +59,14 @@ pub fn gear_lines(result: &gear::Gear) -> Vec<Line> {
     ]
 }
 
+pub fn small_gear_lines(result: &gear::SmallGear) -> Vec<Line> {
+    vec![
+        line("Compression", result.compression, ""),
+        line("Primary angle", result.primary_angle, "°"),
+        line("Reflected angle", result.reflected_angle, "°"),
+    ]
+}
+
 pub fn crank_lines(result: &crank::Crank) -> Vec<Line> {
     // Keeps the list usable for very large cylinder counts.
     const SHOWN: usize = 64;

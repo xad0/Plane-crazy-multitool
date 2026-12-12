@@ -94,6 +94,8 @@ export global Store {
     // A typed number moved up (1) or down (-1).
     pure callback step(string, int) -> string;
 
+    // 0 is the standard 0.5 gear, 1 is 0.3, 2 is 0.15.
+    in-out property <int> gear-size: 0;
     in-out property <string> gear-teeth: "12";
     in-out property <string> gear-compressors: "1";
     in-out property <bool> gear-auto: true;
