@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { Button } from "./components/ui";
 import { runSearch } from "./lib/search";
-import { copy, pinLast, unpin, useApp } from "./lib/store";
+import { action } from "./lib/keys";
+import { copy, go, openTool, pinLast, unpin, useApp } from "./lib/store";
 import { applyTheme } from "./lib/theme";
 import { Builds } from "./screens/Builds";
 import { Home } from "./screens/Home";
@@ -30,11 +31,30 @@ export function App() {
   useLayoutEffect(() => applyTheme(app.settings.theme, app.settings.accent, app.settings.motion), [app.settings.theme, app.settings.accent, app.settings.motion]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); search.current?.focus(); search.current?.select(); }
+      if (e.isComposing) return;
+      const act = action(e.code, { ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, meta: e.metaKey });
+      if (!act) return;
+      if (act.kind === "back") {
+        // Esc leaves a screen, but not while typing in a field or when something else (a drag) already used it.
+        const typing = e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable]");
+        if (e.defaultPrevented || typing || app.screen === "home") return;
+        go("home");
+        return;
+      }
+      e.preventDefault();
+      switch (act.kind) {
+        case "tool": openTool(act.id); break;
+        case "home": go("home"); break;
+        case "editHome": go("home", true); break;
+        case "tools": go("tools"); break;
+        case "builds": go("builds"); break;
+        case "settings": go("settings"); break;
+        case "search": search.current?.focus(); search.current?.select(); break;
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [app.screen]);
 
   return (
     <div className="app">

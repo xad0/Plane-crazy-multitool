@@ -2,11 +2,12 @@ import { useState } from "react";
 import { ACCENTS, THEMES, THEME_OPTIONS, type Accent, type ThemeName } from "../lib/theme";
 import { defaultSettings, setSettings, useApp, type ChartSize } from "../lib/store";
 import { Button, Field, SectionTitle, Toggle } from "../components/ui";
+import { SHORTCUTS } from "../lib/keys";
 import { TOOLS } from "../lib/tools";
 
 const columns: Array<[string, string]> = [["teeth", "Teeth"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["value", "Compressor value"], ["compressors", "Compressors"]];
 const fields: Array<[string, string]> = [["value", "Compressor value"], ["compressors", "Compressors"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["teeth", "Number of teeth"], ["warnings", "Warnings"]];
-const sections = [["appearance", "Appearance"], ["gear", "Gear"], ["dyno", "Dyno"]] as const;
+const sections = [["appearance", "Appearance"], ["gear", "Gear"], ["dyno", "Dyno"], ["keys", "Shortcuts"]] as const;
 type Section = typeof sections[number][0];
 
 export function Settings() {
@@ -71,6 +72,16 @@ export function Settings() {
           <div className="segmented">
             {(["small", "medium", "large"] as ChartSize[]).map(size => <Button key={size} solid hue={3} selected={settings.chartSize === size} onClick={() => setSettings({ chartSize: size })}>{size}</Button>)}
           </div>
+        </div>
+      )}
+
+      {section === "keys" && (
+        <div className="settings-group">
+          <SectionTitle>KEYBOARD SHORTCUTS</SectionTitle>
+          <p className="hint">Navigation uses Alt because browsers keep Ctrl+1…7, Ctrl+T and Ctrl+H for themselves. On a Mac, Alt is Option.</p>
+          <dl className="shortcut-list">
+            {SHORTCUTS.map(([keys, does]) => <div key={keys}><dt><kbd>{keys}</kbd></dt><dd>{does}</dd></div>)}
+          </dl>
         </div>
       )}
 
