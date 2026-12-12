@@ -100,3 +100,15 @@ fn curve_falls_back_on_duplicate_x() {
     let points = [(0.0, 0.0), (100.0, 10.0), (100.0, 12.0)];
     assert_eq!(dyno::curve(&points, 10), points);
 }
+
+#[test]
+fn small_gears_follow_their_formulas() {
+    let small = gear::calculate_small(gear::SmallSize::Small, 10).unwrap();
+    assert!(close(small.primary_angle, 54.0) && close(small.reflected_angle, 72.0));
+    assert!(close(small.compression, 1.0));
+    let micro = gear::calculate_small(gear::SmallSize::Micro, 10).unwrap();
+    assert!(close(micro.compression, 0.5));
+    assert!(gear::calculate_small(gear::SmallSize::Small, 11).is_none());
+    assert!(gear::calculate_small(gear::SmallSize::Micro, 21).is_none());
+    assert!(gear::calculate_small(gear::SmallSize::Micro, 2).is_none());
+}

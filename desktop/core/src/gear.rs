@@ -49,3 +49,40 @@ pub fn reference(smallest: u32, largest: u32, limit: usize) -> Vec<Gear> {
         .filter_map(|teeth| calculate(teeth, None))
         .collect()
 }
+
+/// Gear sizes other than the standard 0.5, with their own formulas.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SmallSize {
+    /// 0.3 gears.
+    Small,
+    /// 0.15 gears.
+    Micro,
+}
+
+impl SmallSize {
+    pub fn largest(self) -> u32 {
+        match self {
+            SmallSize::Small => 10,
+            SmallSize::Micro => 20,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SmallGear {
+    pub teeth: u32,
+    pub primary_angle: f64,
+    pub reflected_angle: f64,
+    pub compression: f64,
+}
+
+/// Returns `None` outside 3 teeth to the size's largest gear.
+pub fn calculate_small(size: SmallSize, teeth: u32) -> Option<SmallGear> {
+    (3..=size.largest()).contains(&teeth).then(|| SmallGear {
+        teeth,
+        primary_angle: 90.0 - 360.0 / f64::from(teeth),
+        reflected_angle: 90.0 - 180.0 / f64::from(teeth),
+        // Compression rises in equal steps and reaches 1 on the largest gear.
+        compression: f64::from(teeth) / f64::from(size.largest()),
+    })
+}

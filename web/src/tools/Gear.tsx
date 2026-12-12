@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { calculateGear, parseNumber, round3 } from "../lib/math";
+import { calculateGear, calculateSmallGear, parseNumber, round3, smallGearMax, type GearSize, type SmallGearSize } from "../lib/math";
 import { setSettings, useApp, useTool } from "../lib/store";
 import { Button, CopyValue, Field, fmt, Message, Row, SectionTitle, Toggle } from "../components/ui";
 import { GearDots } from "../components/Visuals";
@@ -9,7 +9,90 @@ const columnNames: Array<[string, string, number]> = [
   ["teeth", "Teeth", 0], ["full", "Full", 1], ["half", "Half", 4], ["offset", "Offset", 5], ["value", "Value", 0], ["compressors", "Comp", 2],
 ];
 
+const sizes: GearSize[] = ["0.5", "0.3", "0.15"];
+
+function SizeToggle() {
+  const [s, patch] = useTool("gear");
+  // Older saved builds have no size.
+  const current = s.size ?? "0.5";
+  const pick = (size: GearSize) => {
+    // Keep the tooth count inside the new size's range.
+    const over = size !== "0.5" && parseNumber(s.teeth) > smallGearMax[size];
+    patch(over ? { size, teeth: String(smallGearMax[size as SmallGearSize]) } : { size });
+  };
+  return (
+    <div className="segmented" role="group" aria-label="Gear size">
+      {sizes.map(size => <Button key={size} solid hue={4} selected={current === size} onClick={() => pick(size)}>{size}</Button>)}
+    </div>
+  );
+}
+
+function Drawing({ teeth }: { teeth: number }) {
+  const drawable = Number.isInteger(teeth) && teeth >= 3 && teeth <= 200;
+  return (
+    <section className="pane drawing">
+      <Picture tool="gear" hue={0} spec={drawable ? { kind: "ring", teeth } : null}
+        caption={drawable ? undefined : "The drawing shows 3 to 200 teeth"} fallback={<GearDots teeth={teeth} />} />
+    </section>
+  );
+}
+
+function SmallGear({ size }: { size: SmallGearSize }) {
+  const { settings } = useApp();
+  const [s, patch] = useTool("gear");
+  const teeth = parseNumber(s.teeth), max = smallGearMax[size];
+  const result = calculateSmallGear(size, teeth);
+  const rows = Array.from({ length: max - 2 }, (_, i) => ({ teeth: i + 3, ...calculateSmallGear(size, i + 3)! }));
+
+  return (
+    <div className={`tool-body gear-body${settings.referenceEnabled ? "" : " no-reference"}${settings.showDrawing ? "" : " no-drawing"}`}>
+      {settings.referenceEnabled && (
+        <section className="pane reference">
+          <SectionTitle hue={1}>REFERENCE {size}</SectionTitle>
+          <div className="table-scroll">
+            <table className="reference-table">
+              <thead><tr>
+                <th style={{ color: "var(--hue-0)" }}>Teeth</th><th style={{ color: "var(--hue-1)" }}>Primary</th>
+                <th style={{ color: "var(--hue-4)" }}>Reflected</th><th style={{ color: "var(--hue-2)" }}>Compression</th>
+              </tr></thead>
+              <tbody>
+                {rows.map(row => (
+                  <tr key={row.teeth} className={row.teeth === teeth ? "current" : ""}>
+                    <td><button type="button" className="link" onClick={() => patch({ teeth: String(row.teeth) })}>{row.teeth}</button></td>
+                    <td><CopyValue raw={row.primary.toFixed(3)} label="Primary angle">{row.primary.toFixed(3)}</CopyValue></td>
+                    <td><CopyValue raw={row.reflected.toFixed(3)} label="Reflected angle">{row.reflected.toFixed(3)}</CopyValue></td>
+                    <td className="accented"><CopyValue raw={row.compression.toFixed(3)} label="Compression">{row.compression.toFixed(3)}</CopyValue></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+      {settings.showDrawing && <Drawing teeth={teeth} />}
+      <section className="pane calculator">
+        <SectionTitle hue={4}>CALCULATOR</SectionTitle>
+        <SizeToggle />
+        <Field label={`Teeth (3–${max})`} value={s.teeth} onChange={v => patch({ teeth: v, auto: true })} step={1} min={3} />
+        {!result
+          ? <Message>{`Enter a whole tooth count from 3 to ${max}.`}</Message>
+          : <div className="rows">
+              <Row label="Compression" value={fmt(result.compression)} raw={result.compression.toFixed(3)} accent />
+              <Row label="Primary angle" value={fmt(result.primary, "°")} raw={result.primary.toFixed(3)} />
+              <Row label="Reflected angle" value={fmt(result.reflected, "°")} raw={result.reflected.toFixed(3)} />
+            </div>}
+        {!settings.referenceEnabled && <Button onClick={() => setSettings({ referenceEnabled: true })} hue={1}>Show reference</Button>}
+      </section>
+    </div>
+  );
+}
+
 export function GearTool() {
+  const [s] = useTool("gear");
+  return s.size === "0.3" || s.size === "0.15" ? <SmallGear size={s.size} /> : <StandardGear />;
+}
+
+function StandardGear() {
   const { settings } = useApp();
   const [s, patch] = useTool("gear");
   const teeth = parseNumber(s.teeth);
@@ -50,14 +133,10 @@ export function GearTool() {
           </div>
         </section>
       )}
-      {settings.showDrawing && (
-        <section className="pane drawing">
-          <Picture tool="gear" hue={0} spec={Number.isInteger(teeth) && teeth >= 3 && teeth <= 200 ? { kind: "ring", teeth } : null}
-            caption={Number.isInteger(teeth) && teeth >= 3 && teeth <= 200 ? undefined : "The drawing shows 3 to 200 teeth"} fallback={<GearDots teeth={teeth} />} />
-        </section>
-      )}
+      {settings.showDrawing && <Drawing teeth={teeth} />}
       <section className="pane calculator">
         <SectionTitle hue={4}>CALCULATOR</SectionTitle>
+        <SizeToggle />
         <div className="field-pair">
           <Field label="Teeth" value={s.teeth} onChange={v => patch({ teeth: v, auto: true })} step={1} min={3} />
           {on.compressors && <Field label="Compressors" value={s.compressors} disabled={s.auto} onChange={v => patch({ compressors: v, auto: false })} step={1} min={1} />}

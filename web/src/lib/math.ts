@@ -13,6 +13,21 @@ export function calculateGear(teeth: number, compressors?: number): GearResult |
   return { full, half, offset, compressors: count, compressorValue: offset - (count - 1) };
 }
 
+// ── Small gears (mirrors desktop/core/src/gear.rs) ────────────────────────────
+
+/** 0.5 is the standard gear above; 0.3 and 0.15 have their own formulas. */
+export type GearSize = "0.5" | "0.3" | "0.15";
+export const smallGearMax = { "0.3": 10, "0.15": 20 } as const;
+export type SmallGearSize = keyof typeof smallGearMax;
+
+/** Returns null outside 3 teeth to the size's largest gear. */
+export function calculateSmallGear(size: SmallGearSize, teeth: number) {
+  const max = smallGearMax[size];
+  if (!Number.isInteger(teeth) || teeth < 3 || teeth > max) return null;
+  // Compression rises in equal steps and reaches 1 on the largest gear.
+  return { primary: 90 - 360 / teeth, reflected: 90 - 180 / teeth, compression: teeth / max };
+}
+
 export type CrankLayout = "Inline" | "V" | "Boxer";
 export function calculateCrank(layout: CrankLayout, cylinders: number) {
   if (!Number.isInteger(cylinders) || cylinders < 1) return null;

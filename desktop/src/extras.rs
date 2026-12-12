@@ -82,7 +82,7 @@ pub struct Build {
     pub name: String,
     /// Gear teeth, compressors, auto, crank layout, cylinders, wheel,
     /// piston distance, piston count, piston value, then (newer files) train
-    /// a to d, reverse ratio, driver, middle and the dyno mode.
+    /// a to d, reverse ratio, driver, middle, the dyno mode and the gear size.
     pub inputs: Vec<String>,
     pub dyno: Vec<(String, String)>,
 }

@@ -17,9 +17,11 @@ component Chart inherits Rectangle {
     property <int> total: Store.reference-rows.length;
     property <int> offset: 0;
     property <int> first: max(0, min(self.offset, self.total - self.fit));
-    property <int> shown: Store.columns[0] && self.width < 300px ? 4 : 6;
+    // Small gears have four fixed columns: teeth, primary, reflected, compression.
+    property <bool> small: Store.gear-size > 0;
+    property <int> shown: self.small ? 4 : Store.columns[0] && self.width < 300px ? 4 : 6;
     property <[int]> tints: [0, 1, 5, 4, 0, 2];
-    property <length> column: self.width / max(1, self.count-before(root.shown));
+    property <length> column: self.width / max(1, self.small ? 4 : self.count-before(root.shown));
     clip: true;
 
     // Number of switched-on columns before index i.
@@ -29,7 +31,7 @@ component Chart inherits Rectangle {
             + (i > 4 && Store.columns[4] ? 1 : 0) + (i > 5 && Store.columns[5] ? 1 : 0);
     }
     pure function slot(i: int) -> int {
-        return self.count-before(i);
+        return root.small ? i : self.count-before(i);
     }
 
     function step-by(by: int) {
@@ -43,33 +45,39 @@ component Chart inherits Rectangle {
         }
     }
     // Header pieces are placed by hand so they cannot squash or drift from the columns.
-    Title { x: 0px; y: 0px; width: parent.width - 64px; height: 28px; text: "REFERENCE"; color: Theme.hue(1); }
+    Title { x: 0px; y: 0px; width: parent.width - 64px; height: 28px; text: root.small ? "REFERENCE " + (Store.gear-size == 1 ? "0.3" : "0.15") : "REFERENCE"; color: Theme.hue(1); }
     Button { x: parent.width - 60px; y: 0px; width: 28px; height: 28px; text: "↑"; clicked => { root.step-by(-root.fit); } }
     Button { x: parent.width - 28px; y: 0px; width: 28px; height: 28px; text: "↓"; clicked => { root.step-by(root.fit); } }
 
-    Label { x: 0px; y: 36px; width: 40px; height: 28px; text: "From"; }
-    Input {
-        x: 44px;
-        y: 36px;
-        width: 64px;
-        name: "Smallest gear";
-        steps: true;
-        value <=> Store.reference-min;
-        edited => { Store.reference-changed(); }
-    }
-    Label { x: 118px; y: 36px; width: 20px; height: 28px; text: "to"; }
-    Input {
-        x: 142px;
-        y: 36px;
-        width: 64px;
-        name: "Largest gear";
-        steps: true;
-        value <=> Store.reference-max;
-        edited => { Store.reference-changed(); }
+    if !root.small: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: 66px;
+        Label { x: 0px; y: 36px; width: 40px; height: 28px; text: "From"; }
+        Input {
+            x: 44px;
+            y: 36px;
+            width: 64px;
+            name: "Smallest gear";
+            steps: true;
+            value <=> Store.reference-min;
+            edited => { Store.reference-changed(); }
+        }
+        Label { x: 118px; y: 36px; width: 20px; height: 28px; text: "to"; }
+        Input {
+            x: 142px;
+            y: 36px;
+            width: 64px;
+            name: "Largest gear";
+            steps: true;
+            value <=> Store.reference-max;
+            edited => { Store.reference-changed(); }
+        }
     }
 
-    for heading[i] in ["Teeth", "Full", "Half", "Offset", "Value", "Comp"]: Text {
-        visible: Store.columns[i] && i < root.shown;
+    for heading[i] in root.small ? ["Teeth", "Primary", "Reflected", "Comp"] : ["Teeth", "Full", "Half", "Offset", "Value", "Comp"]: Text {
+        visible: (root.small || Store.columns[i]) && i < root.shown;
         // Position among the visible columns only.
         x: root.slot(i) * root.column + 4px;
         y: 74px;
@@ -90,18 +98,20 @@ component Chart inherits Rectangle {
         height: root.line;
         background: item.teeth == Store.gear-teeth ? Theme.accent.with-alpha(0.22) : mod(n, 2) == 0 ? Theme.panel.with-alpha(0.35) : transparent;
         for cell[i] in [item.teeth, item.full, item.half, item.offset, item.value, item.compressors]: Copyable {
-            visible: Store.columns[i] && i < root.shown;
+            visible: (root.small || Store.columns[i]) && i < root.shown;
             x: root.slot(i) * root.column;
             y: 0px;
             width: root.column;
             height: root.line;
             min-height: 0px;
             font-size: Store.chart-size == 0 ? 11px : Store.chart-size == 2 ? 14px : 12px;
-            accented: i == 4;
+            accented: i == (root.small ? 3 : 4);
             text: cell;
             copy: cell;
             copy-requested(v) => {
-                Store.copy(v, item.teeth + " teeth: " + ["teeth", "full angle", "half angle", "offset", "value", "compressors"][i]);
+                Store.copy(v, item.teeth + " teeth: " + (root.small
+                    ? ["teeth", "primary angle", "reflected angle", "compression"][i]
+                    : ["teeth", "full angle", "half angle", "offset", "value", "compressors"][i]));
             }
         }
     }
@@ -112,20 +122,38 @@ component Calculator inherits VerticalLayout {
     alignment: start;
     Title { text: "CALCULATOR"; color: Theme.hue(4); }
     HorizontalLayout {
+        spacing: 6px;
+        for size[i] in ["0.5", "0.3", "0.15"]: Button {
+            text: size;
+            solid: true;
+            tint: Theme.hue(4);
+            selected: Store.gear-size == i;
+            clicked => {
+                Store.gear-size = i;
+                // Keep the tooth count inside the new size's range.
+                if (i > 0 && Store.number(Store.gear-teeth) > (i == 1 ? 10 : 20)) {
+                    Store.gear-teeth = i == 1 ? "10" : "20";
+                }
+                Store.gear-changed();
+                Store.reference-changed();
+            }
+        }
+    }
+    HorizontalLayout {
         spacing: 8px;
         Field {
             label: "Teeth";
             value <=> Store.gear-teeth;
             edited => { Store.gear-changed(); }
         }
-        Field {
+        if Store.gear-size == 0: Field {
             label: "Compressors";
             value <=> Store.gear-compressors;
             enabled: !Store.gear-auto;
             edited => { Store.gear-changed(); }
         }
     }
-    Toggle {
+    if Store.gear-size == 0: Toggle {
         name: "Automatic compressors";
         on: Store.gear-auto;
         clicked => {
@@ -257,7 +285,7 @@ export component GearTool inherits Rectangle {
     property <bool> wide: self.width >= self.wide-chart + 430px && Store.show-chart && Store.show-drawing;
     property <bool> narrow: self.width < 560px || (!Store.show-chart && !Store.show-drawing);
     property <length> side: 270px;
-    property <length> calc-height: 270px;
+    property <length> calc-height: 310px;
     property <length> chart-width: self.wide ? self.wide-chart : self.width - self.side - 3 * self.pad;
     clip: true;
 
