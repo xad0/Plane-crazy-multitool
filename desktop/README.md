@@ -16,7 +16,7 @@ This is the successor to the terminal app, which stays available alongside it.
 
 Calculations live in `core/`, which has no dependencies.
 
-Still missing compared with the terminal app: transparency and layout options, first-run setup, dyno fullscreen, and updates.
+Still missing compared with the terminal app: transparency and layout options, first-run setup, and dyno fullscreen.
 
 ## Build and run
 
@@ -70,4 +70,4 @@ Binaries use Slint under its [royalty-free licence 2.0](https://slint.dev/terms-
 
 ## Releasing
 
-Set the version in `Cargo.toml`, update `RELEASE_NOTES.md`, commit, then push a matching tag such as `v4.0.0`. `.github/workflows/desktop-release.yml` builds and tests both downloads and publishes them as a release. Versions are `vX.Y.Z`: X for big releases, Y for bug fixes and similar, Z for tiny changes and patches.
+Set the version in `Cargo.toml`, update `RELEASE_NOTES.md`, commit, then push a matching tag such as `v4.0.0`. `.github/workflows/desktop-release.yml` builds and tests both downloads and publishes them as a release. It also attaches each program on its own, which the in-app updater downloads and checks against `SHA256SUMS.txt`. The app looks for a newer release at start (this can be turned off in Settings → About). Versions are `vX.Y.Z`: X for big releases, Y for bug fixes and similar, Z for tiny changes and patches.

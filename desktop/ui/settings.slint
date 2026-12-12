@@ -197,6 +197,23 @@ component Keyboard inherits Page {
 component About inherits Page {
     Heading { text: "About"; }
     Label { text: "PC Multitool Desktop " + Store.version; wrap: word-wrap; }
+
+    Heading { text: "Updates"; }
+    Toggle { name: "Check for updates at start"; on: Store.check-updates; clicked => { Store.set-option("check_updates", 0, Store.check-updates ? 0 : 1); } }
+    Button {
+        solid: true;
+        tint: Theme.hue(1);
+        text: "Check for updates";
+        clicked => { Store.check-update(); }
+    }
+    if Store.update-ready: Button {
+        solid: true;
+        selected: true;
+        tint: Theme.hue(4);
+        text: "Update and restart";
+        clicked => { Store.install-update(); }
+    }
+    if Store.update-status != "": Label { text: Store.update-status; wrap: word-wrap; }
     // Required by Slint's royalty-free licence.
     HorizontalLayout {
         alignment: start;

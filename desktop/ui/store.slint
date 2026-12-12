@@ -228,4 +228,11 @@ export global Store {
     callback appearance-changed;
     callback reset;
     in property <string> version;
+    // Updates: what to tell, whether a newer release waits, and whether busy.
+    in property <bool> check-updates: true;
+    in property <string> update-status;
+    in property <bool> update-ready;
+    in property <bool> update-busy;
+    callback check-update;
+    callback install-update;
 }

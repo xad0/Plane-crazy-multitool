@@ -31,6 +31,8 @@ pub struct Settings {
     pub layout: String,
     /// Bring back the last typed inputs at start.
     pub restore: bool,
+    /// Look for a newer release at start.
+    pub check_updates: bool,
     pub mini_on_top: bool,
     /// Per tool: show its 3D picture, and let it turn by itself.
     pub pictures: [bool; TOOL_COUNT],
@@ -81,6 +83,7 @@ impl Default for Settings {
             background_motion: false,
             layout: String::new(),
             restore: true,
+            check_updates: true,
             mini_on_top: true,
             pictures: [true; TOOL_COUNT],
             spin: [true; TOOL_COUNT],
@@ -174,6 +177,7 @@ impl Settings {
         let on = value != 0;
         match name {
             "restore" => self.restore = on,
+            "check_updates" => self.check_updates = on,
             "mini_on_top" => self.mini_on_top = on,
             "picture" if tool < TOOL_COUNT => self.pictures[tool] = on,
             "spin" if tool < TOOL_COUNT => self.spin[tool] = on,
@@ -302,7 +306,7 @@ impl Settings {
         let tiles: Vec<String> = self.tiles.iter().map(usize::to_string).collect();
         let hues: Vec<String> = self.hues.iter().map(i32::to_string).collect();
         let more = format!(
-            "restore={}\nmini_on_top={}\npictures={}\nspin={}\nhues={}\ndyno_points={}\ndyno_grid={}\ndyno_line={}\nreverse_count={}\nreverse_limit={}\npiston_warning={}\ngear_zoom_out={}\n",
+            "restore={}\nmini_on_top={}\npictures={}\nspin={}\nhues={}\ndyno_points={}\ndyno_grid={}\ndyno_line={}\nreverse_count={}\nreverse_limit={}\npiston_warning={}\ngear_zoom_out={}\ncheck_updates={}\n",
             u8::from(self.restore),
             u8::from(self.mini_on_top),
             bits(&self.pictures),
@@ -315,6 +319,7 @@ impl Settings {
             self.reverse_limit,
             u8::from(self.piston_warning),
             u8::from(self.gear_zoom_out),
+            u8::from(self.check_updates),
         );
         let main = format!(
             "theme={}\naccent={}\ntools={}\nfields={}\ncolumns={}\nreference_min={}\nreference_max={}\ncollapsed={}\nchart={}\ndrawing={}\nchart_size={}\nmotion={}\nbackground_motion={}\nlayout={}\n",
@@ -412,6 +417,7 @@ mod tests {
             background_motion: true,
             layout: "r(0,3)".into(),
             restore: false,
+            check_updates: false,
             mini_on_top: false,
             pictures: [false, true, false, true, false, true, false],
             spin: [true, false, true, false, true, false, true],

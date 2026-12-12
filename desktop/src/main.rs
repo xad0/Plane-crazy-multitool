@@ -7,9 +7,11 @@ mod png;
 mod scene;
 mod settings;
 mod tiling;
+mod update;
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use arboard::Clipboard;
 use pc_multitool_core::{crank, dyno, gear, piston, train, wheel};
@@ -751,6 +753,7 @@ fn apply(ui: &AppWindow, settings: &Settings) {
     store.set_chart_size(settings.chart_size);
     store.set_restore(settings.restore);
     store.set_mini_on_top(settings.mini_on_top);
+    store.set_check_updates(settings.check_updates);
     store.set_pictures(model(settings.pictures.to_vec()));
     store.set_spin(model(settings.spin.to_vec()));
     store.set_hues(ModelRc::new(VecModel::from(settings.hues.to_vec())));
@@ -807,6 +810,71 @@ fn persist(ui: &AppWindow, settings: &Settings) {
         ui.global::<Store>()
             .set_status(std::format!("Could not save settings: {error}").into());
     }
+}
+
+/// Asks GitHub for a newer release without holding up the window. `asked` is
+/// false for the check at start, which stays quiet unless there is one.
+fn look_for_update(ui: &AppWindow, found: &Arc<Mutex<Option<String>>>, asked: bool) {
+    let store = ui.global::<Store>();
+    if store.get_update_busy() {
+        return;
+    }
+    store.set_update_busy(true);
+    if asked {
+        store.set_update_status("Checking…".into());
+    }
+    let (weak, found) = (ui.as_weak(), found.clone());
+    std::thread::spawn(move || {
+        let result = update::check(env!("CARGO_PKG_VERSION"));
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            let store = ui.global::<Store>();
+            store.set_update_busy(false);
+            match result {
+                Ok(Some(tag)) => {
+                    let notice = std::format!("{tag} is available.");
+                    store.set_update_status(notice.clone().into());
+                    store.set_status(std::format!("{notice} See Settings → About.").into());
+                    store.set_update_ready(update::ASSET.is_some());
+                    *found.lock().unwrap_or_else(PoisonError::into_inner) = Some(tag);
+                }
+                Ok(None) if asked => {
+                    store.set_update_status("You have the latest version.".into());
+                }
+                Err(error) if asked => {
+                    store.set_update_status(std::format!("Could not check: {error}").into());
+                }
+                _ => {}
+            }
+        });
+    });
+}
+
+/// Downloads and swaps in the release, then tells `restart` where it is.
+fn install_update(ui: &AppWindow, found: &Arc<Mutex<Option<String>>>) {
+    let store = ui.global::<Store>();
+    let tag = found.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    let Some(tag) = tag.filter(|_| !store.get_update_busy()) else {
+        return;
+    };
+    store.set_update_busy(true);
+    store.set_update_status(std::format!("Downloading {tag}…").into());
+    let weak = ui.as_weak();
+    std::thread::spawn(move || {
+        let result = update::install(&tag);
+        let _ = weak.upgrade_in_event_loop(move |ui| {
+            let store = ui.global::<Store>();
+            store.set_update_busy(false);
+            let problem = match result {
+                Ok(program) => match std::process::Command::new(program).spawn() {
+                    // Closing the window lets `main` save what was typed.
+                    Ok(_) => return drop(slint::quit_event_loop()),
+                    Err(error) => std::format!("Updated. Start the app again ({error})."),
+                },
+                Err(error) => std::format!("Update failed: {error}"),
+            };
+            store.set_update_status(problem.into());
+        });
+    });
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -1638,6 +1706,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             );
         }
         update_dyno(&store, &inputs, &[]);
+    }
+
+    let found = Arc::new(Mutex::new(None));
+    store.on_check_update({
+        let (weak, found) = (ui.as_weak(), found.clone());
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                look_for_update(&ui, &found, true);
+            }
+        }
+    });
+    store.on_install_update({
+        let (weak, found) = (ui.as_weak(), found.clone());
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                install_update(&ui, &found);
+            }
+        }
+    });
+    // The startup check of the screens stays off the network.
+    if demo.is_none() {
+        update::clean_up();
+        if settings.borrow().check_updates {
+            look_for_update(&ui, &found, false);
+        }
     }
 
     ui.run()?;
