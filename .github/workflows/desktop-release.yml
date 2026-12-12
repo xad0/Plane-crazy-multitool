@@ -13,7 +13,7 @@ on:
         description: Release tag to create (must match desktop/Cargo.toml)
         required: true
         type: string
-        default: v4.0.0
+        default: v4.1.0
 
 permissions:
   contents: read
@@ -60,10 +60,14 @@ jobs:
           cp -r target/release/pc-multitool-desktop ../README.md ../LICENSE ../docs "dist/$name/"
           python3 licenses.py x86_64-unknown-linux-gnu "dist/$name/THIRD-PARTY-LICENSES.txt"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
+          # The program on its own, which the app's updater downloads.
+          cp target/release/pc-multitool-desktop dist/pc-multitool-desktop-linux-x86_64
       - uses: actions/upload-artifact@v4
         with:
           name: linux
-          path: desktop/dist/*.tar.gz
+          path: |
+            desktop/dist/*.tar.gz
+            desktop/dist/pc-multitool-desktop-linux-x86_64
           if-no-files-found: error
 
   windows:
@@ -105,10 +109,14 @@ jobs:
           Copy-Item -Recurse target/release/pc-multitool-desktop.exe, ../README.md, ../LICENSE, ../docs "dist/$name/"
           python licenses.py x86_64-pc-windows-msvc "dist/$name/THIRD-PARTY-LICENSES.txt"
           Compress-Archive -Path "dist/$name" -DestinationPath "dist/$name.zip"
+          # The program on its own, which the app's updater downloads.
+          Copy-Item target/release/pc-multitool-desktop.exe dist/pc-multitool-desktop-windows-x86_64.exe
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: desktop/dist/*.zip
+          path: |
+            desktop/dist/*.zip
+            desktop/dist/pc-multitool-desktop-windows-x86_64.exe
           if-no-files-found: error
 
   publish:
