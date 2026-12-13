@@ -21,8 +21,12 @@ function SizeToggle() {
     patch(over ? { size, teeth: String(smallGearMax[size as SmallGearSize]) } : { size });
   };
   return (
-    <div className="segmented" role="group" aria-label="Gear size">
-      {sizes.map(size => <Button key={size} solid hue={4} selected={current === size} onClick={() => pick(size)}>{size}</Button>)}
+    <div className="size-slider">
+      {/* A native range gives dragging and arrow keys; the labels are drawn over it. */}
+      <input type="range" min={0} max={2} step={1} value={sizes.indexOf(current)} aria-label="Gear size" aria-valuetext={current}
+        onChange={e => pick(sizes[Number(e.target.value)])} />
+      <span className="thumb" style={{ transform: `translateX(${sizes.indexOf(current) * 100}%)` }} />
+      {sizes.map(size => <span key={size} className={size === current ? "stop current" : "stop"}>{size}</span>)}
     </div>
   );
 }

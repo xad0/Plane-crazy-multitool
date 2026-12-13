@@ -85,6 +85,14 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .segmented.wrap { flex-wrap: wrap; }
 .segmented.wrap > .btn { flex: 0 1 auto; text-transform: capitalize; }
 
+/* Gear size: three stops in the gear tool's colour. */
+.size-slider { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); flex: none; height: 34px; padding: 3px; border: 1px solid color-mix(in srgb, var(--hue-0) 50%, transparent); border-radius: 9px; background: color-mix(in srgb, var(--hue-0) 14%, transparent); }
+.size-slider:focus-within { border-color: var(--hue-0); box-shadow: 0 0 0 1px var(--hue-0); }
+.size-slider .thumb { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border-radius: 7px; background: var(--hue-0); transition: transform var(--quick); }
+.size-slider .stop { position: relative; align-self: center; text-align: center; font-weight: 700; color: var(--hue-0); pointer-events: none; }
+.size-slider .stop.current { color: var(--bg); }
+.size-slider input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
 .field label { color: var(--muted); font-size: 12px; font-weight: 500; }
 .field input {
