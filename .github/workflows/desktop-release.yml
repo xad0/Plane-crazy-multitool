@@ -1,12 +1,12 @@
 name: Desktop release
 
-# Push a v4+ tag for an automatic release, or run this workflow manually to
-# build and publish a version from the selected branch/commit.
+# A new version in desktop/Cargo.toml on main is released automatically. A v4+
+# tag or running this workflow by hand also publishes.
 on:
   push:
     tags: ['v[4-9].*']
     branches: ['**']
-    paths: ['.github/workflows/desktop-release.yml', 'desktop/licenses.py']
+    paths: ['.github/workflows/desktop-release.yml', 'desktop/licenses.py', 'desktop/Cargo.toml']
   workflow_dispatch:
     inputs:
       version:
@@ -18,21 +18,42 @@ on:
 permissions:
   contents: read
 
-env:
-  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version || 'dev' }}
-
 jobs:
+  # Decides which version this run builds; "dev" is a test build that is not published.
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.version }}
+        run: |
+          version="${TAG:-dev}"
+          if [[ "$version" == dev && "$GITHUB_REF" == refs/heads/main ]]; then
+            next="v$(sed -n 's/^version = "\(.*\)"$/\1/p' desktop/Cargo.toml | head -1)"
+            released="$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName --jq '.[].tagName')"
+            grep -qxF "$next" <<<"$released" || version="$next"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
   linux:
+    needs: plan
     # An older system, so the binary also runs on older distributions.
     runs-on: ubuntu-22.04
     timeout-minutes: 45
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
     defaults:
       run:
         working-directory: desktop
     steps:
       - uses: actions/checkout@v4
       - name: Check release version
-        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        if: needs.plan.outputs.version != 'dev'
         run: |
           if [[ ! "$VERSION" =~ ^v[4-9]\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
             echo "Expected a v4+ semantic version tag, got: $VERSION"
@@ -71,9 +92,11 @@ jobs:
           if-no-files-found: error
 
   windows:
+    needs: plan
     runs-on: windows-latest
     timeout-minutes: 45
     env:
+      VERSION: ${{ needs.plan.outputs.version }}
       # Builds the C runtime in, so the .exe runs without installing anything.
       RUSTFLAGS: -C target-feature=+crt-static
     defaults:
@@ -82,7 +105,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check release version
-        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        if: needs.plan.outputs.version != 'dev'
         shell: pwsh
         run: |
           if ($env:VERSION -notmatch '^v[4-9]\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$') {
@@ -120,8 +143,10 @@ jobs:
           if-no-files-found: error
 
   publish:
-    needs: [linux, windows]
-    if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    needs: [plan, linux, windows]
+    if: needs.plan.outputs.version != 'dev'
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
