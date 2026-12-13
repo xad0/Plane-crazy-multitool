@@ -20,6 +20,7 @@ The original [v3.0.0 release](https://github.com/xad0/Plane-crazy-multitool/rele
 ## In this version
 
 - The gear size is now a three-stop slider in the gear tool's colour
+- An app icon
 - Smaller download: unused icons are no longer bundled
 - From v4.1.0, update inside the app: Settings → About
 

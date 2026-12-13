@@ -12,6 +12,7 @@ export { Store, ResultRow, ReferenceRow, DynoInput, PinnedValue, Tick, Pose, Bor
 
 export component AppWindow inherits Window {
     title: "PC Multitool";
+    icon: @image-url("icon.png");
     preferred-width: 1100px;
     preferred-height: 720px;
     min-width: Store.mini ? 280px : 360px;
