@@ -2,6 +2,82 @@ import { Theme } from "theme.slint";
 import { Store } from "store.slint";
 import { Label, Button, Copyable, Field, ResultList, Message, Input, Toggle } from "widgets.slint";
 
+// Three stops, one per gear size, in the gear tool's colour. Click or drag.
+component SizeSlider inherits Rectangle {
+    property <color> tint: Theme.hue(Store.hues[0]);
+    property <length> stop: (self.width - 6px) / 3;
+    height: 34px;
+    border-radius: 9px;
+    border-width: focus.has-focus ? 2px : 1px;
+    border-color: focus.has-focus ? self.tint : self.tint.with-alpha(0.5);
+    background: self.tint.with-alpha(0.14);
+    accessible-role: slider;
+    accessible-label: "Gear size";
+    accessible-value: ["0.5", "0.3", "0.15"][Store.gear-size];
+    accessible-action-increment => { root.pick(Store.gear-size + 1); }
+    accessible-action-decrement => { root.pick(Store.gear-size - 1); }
+
+    function pick(at: int) {
+        if (at < 0 || at > 2 || at == Store.gear-size) {
+            return;
+        }
+        Store.gear-size = at;
+        // Keep the tooth count inside the new size's range.
+        if (at > 0 && Store.number(Store.gear-teeth) > (at == 1 ? 10 : 20)) {
+            Store.gear-teeth = at == 1 ? "10" : "20";
+        }
+        Store.gear-changed();
+        Store.reference-changed();
+    }
+
+    Rectangle {
+        x: 3px + root.stop * Store.gear-size;
+        y: 3px;
+        width: root.stop;
+        height: parent.height - 6px;
+        border-radius: 7px;
+        background: root.tint;
+        animate x { duration: Theme.quick; easing: ease-out; }
+    }
+    for size[i] in ["0.5", "0.3", "0.15"]: Text {
+        x: 3px + root.stop * i;
+        width: root.stop;
+        height: parent.height;
+        text: size;
+        color: Store.gear-size == i ? Theme.bg : root.tint;
+        font-weight: 700;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        animate color { duration: Theme.quick; }
+    }
+    focus := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.LeftArrow) {
+                root.pick(Store.gear-size - 1);
+                return accept;
+            }
+            if (event.text == Key.RightArrow) {
+                root.pick(Store.gear-size + 1);
+                return accept;
+            }
+            reject
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.pick(floor(max(0px, min(root.width - 1px, self.mouse-x)) / (root.width / 3)));
+            }
+        }
+        moved => {
+            if (self.pressed) {
+                root.pick(floor(max(0px, min(root.width - 1px, self.mouse-x)) / (root.width / 3)));
+            }
+        }
+    }
+}
+
 component Title inherits Text {
     color: Theme.accent;
     font-weight: 700;
@@ -121,24 +197,7 @@ component Calculator inherits VerticalLayout {
     spacing: 6px;
     alignment: start;
     Title { text: "CALCULATOR"; color: Theme.hue(4); }
-    HorizontalLayout {
-        spacing: 6px;
-        for size[i] in ["0.5", "0.3", "0.15"]: Button {
-            text: size;
-            solid: true;
-            tint: Theme.hue(4);
-            selected: Store.gear-size == i;
-            clicked => {
-                Store.gear-size = i;
-                // Keep the tooth count inside the new size's range.
-                if (i > 0 && Store.number(Store.gear-teeth) > (i == 1 ? 10 : 20)) {
-                    Store.gear-teeth = i == 1 ? "10" : "20";
-                }
-                Store.gear-changed();
-                Store.reference-changed();
-            }
-        }
-    }
+    SizeSlider { }
     HorizontalLayout {
         spacing: 8px;
         Field {

@@ -2,8 +2,8 @@ PC Multitool is now a native desktop app, written in Rust. The original Go termi
 
 ## Desktop downloads
 
-- **Windows:** `pc-multitool-desktop-v4.1.0-windows-x86_64.zip`. Unzip and run `pc-multitool-desktop.exe`. No installer. It is not signed, so Windows may warn you: choose **More info > Run anyway**.
-- **Linux (x86_64):** `pc-multitool-desktop-v4.1.0-linux-x86_64.tar.gz`. Unpack and run `./pc-multitool-desktop`.
+- **Windows:** `pc-multitool-desktop-v4.1.1-windows-x86_64.zip`. Unzip and run `pc-multitool-desktop.exe`. No installer. It is not signed, so Windows may warn you: choose **More info > Run anyway**.
+- **Linux (x86_64):** `pc-multitool-desktop-v4.1.1-linux-x86_64.tar.gz`. Unpack and run `./pc-multitool-desktop`.
 
 ## Legacy terminal downloads
 
@@ -19,8 +19,9 @@ The original [v3.0.0 release](https://github.com/xad0/Plane-crazy-multitool/rele
 
 ## In this version
 
-- Updates from inside the app: Settings → About. From v4.0.0, download this version by hand once
-- 0.3 and 0.15 gear sizes in the gear tool
+- The gear size is now a three-stop slider in the gear tool's colour
+- Smaller download: unused icons are no longer bundled
+- From v4.1.0, update inside the app: Settings → About
 
 ## Known limits
 
