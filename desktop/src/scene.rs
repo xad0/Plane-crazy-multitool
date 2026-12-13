@@ -340,125 +340,92 @@ impl Scene {
             ]
         };
 
-        let mut pixels = vec![[0u8; 4]; w * h];
-        // Larger is nearer.
-        let mut depth = vec![f32::MIN; w * h];
-        // Big pictures are cut into bands of rows, drawn side by side.
-        let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(6));
-        let rows = if w * h < 400_000 {
-            h
-        } else {
-            h.div_ceil(threads * 2)
-        };
-        let bands: Vec<_> = pixels
-            .chunks_mut(rows * w)
-            .zip(depth.chunks_mut(rows * w))
-            .enumerate()
-            .collect();
-        let draw = |(band, (pixels, depth)): (usize, (&mut [[u8; 4]], &mut [f32]))| {
-            let top_row = band * rows;
-            let bottom_row = top_row + pixels.len() / w - 1;
-            // See-through faces go last and do not hide each other.
-            for glass in [false, true] {
-                for triangle in self
-                    .triangles
-                    .iter()
-                    .filter(|t| (t.paint == Paint::Glass) == glass)
-                {
-                    let [a, b, c] = triangle.points.map(on_screen);
-                    let area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
-                    if area.abs() < 1e-9 {
-                        continue;
-                    }
-                    // Depth as a plane over the screen.
-                    // Depth, light and highlight each vary as a plane over the screen.
-                    let slopes = |v: [f64; 3]| {
-                        (
-                            ((v[1] - v[0]) * (c[1] - a[1]) - (v[2] - v[0]) * (b[1] - a[1])) / area,
-                            ((v[2] - v[0]) * (b[0] - a[0]) - (v[1] - v[0]) * (c[0] - a[0])) / area,
-                        )
-                    };
-                    let (dzdx, dzdy) = slopes([a[2], b[2], c[2]]);
-                    let (dldx, dldy) = slopes(triangle.light);
-                    let (dsdx, dsdy) = slopes(triangle.shine);
-                    let base = colour(triangle.paint).map(f32::from);
-                    let first = (a[1].min(b[1]).min(c[1]) - 0.5).ceil().max(0.0) as usize;
-                    let last = (a[1].max(b[1]).max(c[1]) - 0.5).floor();
-                    if last < 0.0 {
-                        continue;
-                    }
-                    for row in first.max(top_row)..=(last as usize).min(bottom_row) {
-                        let y = row as f64 + 0.5;
-                        let (mut from, mut to) = (f64::MAX, f64::MIN);
-                        for (p, q) in [(a, b), (b, c), (c, a)] {
-                            if (p[1] - y) * (q[1] - y) <= 0.0 && p[1] != q[1] {
-                                let x = p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0]);
-                                (from, to) = (from.min(x), to.max(x));
-                            }
-                        }
-                        let start = (from - 0.5 - 1e-6).ceil().max(0.0) as usize;
-                        let end = (to - 0.5 + 1e-6).floor();
-                        if from > to || end < 0.0 {
-                            continue;
-                        }
-                        for column in start..(end as usize + 1).min(w) {
-                            let x = column as f64 + 0.5;
-                            let z = (a[2] + dzdx * (x - a[0]) + dzdy * (y - a[1])) as f32;
-                            let at = (row - top_row) * w + column;
-                            if z <= depth[at] {
-                                continue;
-                            }
-                            let light = (triangle.light[0] + dldx * (x - a[0]) + dldy * (y - a[1]))
-                                .clamp(0.0, 1.4) as f32;
-                            let shine = (triangle.shine[0] + dsdx * (x - a[0]) + dsdy * (y - a[1]))
-                                .clamp(0.0, 1.0) as f32
-                                * 255.0;
-                            let shade = base.map(|c| (c * light + shine).min(255.0) as u8);
-                            if glass {
-                                const ALPHA: u32 = 26;
-                                let under = pixels[at];
-                                let blend = |new: u32, old: u8| {
-                                    ((new * ALPHA + u32::from(old) * (255 - ALPHA)) / 255) as u8
-                                };
-                                pixels[at] = [
-                                    blend(shade[0].into(), under[0]),
-                                    blend(shade[1].into(), under[1]),
-                                    blend(shade[2].into(), under[2]),
-                                    blend(255, under[3]),
-                                ];
-                            } else {
-                                depth[at] = z;
-                                pixels[at] = [shade[0], shade[1], shade[2], 255];
-                            }
-                        }
-                    }
+        // Worked out once, then shared by every strip of rows that needs it.
+        // See-through faces go last and do not hide each other.
+        let mut faces = Vec::with_capacity(self.triangles.len());
+        for glass in [false, true] {
+            for triangle in self
+                .triangles
+                .iter()
+                .filter(|t| (t.paint == Paint::Glass) == glass)
+            {
+                let [a, b, c] = triangle.points.map(on_screen);
+                let area = (b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1]);
+                let first = (a[1].min(b[1]).min(c[1]) - 0.5).ceil().max(0.0);
+                let last = (a[1].max(b[1]).max(c[1]) - 0.5).floor().min(h as f64 - 1.0);
+                if area.abs() < 1e-9 || first > last {
+                    continue;
                 }
+                // Depth, light and highlight each vary as a plane over the screen.
+                let slopes = |v: [f64; 3]| {
+                    (
+                        ((v[1] - v[0]) * (c[1] - a[1]) - (v[2] - v[0]) * (b[1] - a[1])) / area,
+                        ((v[2] - v[0]) * (b[0] - a[0]) - (v[1] - v[0]) * (c[0] - a[0])) / area,
+                    )
+                };
+                faces.push(Face {
+                    corners: [a, b, c],
+                    rows: (first as usize, last as usize),
+                    depth: slopes([a[2], b[2], c[2]]),
+                    light: (triangle.light[0], slopes(triangle.light)),
+                    shine: (triangle.shine[0], slopes(triangle.shine)),
+                    base: colour(triangle.paint).map(f32::from),
+                    glass,
+                });
             }
-        };
-        if bands.len() == 1 {
-            bands.into_iter().for_each(draw);
-        } else {
-            let queue = std::sync::Mutex::new(bands.into_iter());
-            std::thread::scope(|scope| {
-                for _ in 0..threads {
-                    scope.spawn(|| {
-                        loop {
-                            let next = queue.lock().ok().and_then(|mut queue| queue.next());
-                            let Some(band) = next else {
-                                break;
-                            };
-                            draw(band);
-                        }
-                    });
-                }
-            });
         }
 
-        let out = if smooth == 1 {
-            pixels.into_flattened()
+        // The finished picture is cut into strips of rows, drawn side by side.
+        let threads = std::thread::available_parallelism().map_or(1, |n| n.get().min(6));
+        let (width_out, height_out) = (width as usize, height as usize);
+        let rows_out = if w * h < 200_000 || threads == 1 {
+            height_out
         } else {
-            halve(&pixels, w)
+            height_out.div_ceil(threads * 4)
         };
+        let smooth = smooth as usize;
+        let mut out = vec![0u8; width_out * height_out * 4];
+        let strips = out.chunks_mut(rows_out * width_out * 4).enumerate();
+        let draw = |(strip, out): (usize, &mut [u8])| {
+            let top_row = strip * rows_out * smooth;
+            let count = out.len() / 4 * smooth * smooth;
+            // Kept from the last strip: asking the system for new memory every
+            // time costs more than clearing what is already there.
+            let (mut pixels, mut depth) = BUFFERS.take();
+            pixels.clear();
+            pixels.resize(count, [0u8; 4]);
+            // Larger is nearer.
+            depth.clear();
+            depth.resize(count, f32::MIN);
+            fill(&faces, top_row, w, &mut pixels, &mut depth);
+            if smooth == 1 {
+                out.copy_from_slice(pixels.as_flattened());
+            } else {
+                halve(&pixels, w, out);
+            }
+            BUFFERS.set((pixels, depth));
+        };
+        if rows_out >= height_out {
+            strips.for_each(draw);
+        } else {
+            let queue = std::sync::Mutex::new(strips);
+            let work = || {
+                loop {
+                    let next = queue.lock().ok().and_then(|mut queue| queue.next());
+                    let Some(strip) = next else {
+                        break;
+                    };
+                    draw(strip);
+                }
+            };
+            std::thread::scope(|scope| {
+                // This thread draws too, and keeps its buffers for next time.
+                for _ in 1..threads {
+                    scope.spawn(work);
+                }
+                work();
+            });
+        }
         Raster {
             width,
             height,
@@ -467,17 +434,114 @@ impl Scene {
     }
 }
 
+/// A triangle as it lands on the screen.
+struct Face {
+    corners: [Point; 3],
+    /// The first and last pixel rows it touches.
+    rows: (usize, usize),
+    /// How depth grows to the right and downwards.
+    depth: (f64, f64),
+    /// The value at the first corner, then how it grows.
+    light: (f64, (f64, f64)),
+    shine: (f64, (f64, f64)),
+    base: [f32; 3],
+    glass: bool,
+}
+
+/// Fills the faces into the rows that start at `top_row`.
+fn fill(faces: &[Face], top_row: usize, w: usize, pixels: &mut [[u8; 4]], depth: &mut [f32]) {
+    let bottom_row = top_row + pixels.len() / w - 1;
+    for face in faces {
+        let (first, last) = (face.rows.0.max(top_row), face.rows.1.min(bottom_row));
+        if first > last {
+            continue;
+        }
+        let [a, b, c] = face.corners;
+        let (dzdx, dzdy) = face.depth;
+        let (light0, (dldx, dldy)) = face.light;
+        let (shine0, (dsdx, dsdy)) = face.shine;
+        let shade = |light: f32, shine: f32| {
+            let light = light.clamp(0.0, 1.4);
+            let shine = shine.clamp(0.0, 1.0) * 255.0;
+            let [r, g, b] = face.base.map(|c| (c * light + shine).min(255.0) as u8);
+            [r, g, b, 255]
+        };
+        // Flat faces, which are most of a gear, are one colour.
+        let flat = (dldx == 0.0 && dldy == 0.0 && dsdx == 0.0 && dsdy == 0.0)
+            .then(|| shade(light0 as f32, shine0 as f32));
+        for row in first..=last {
+            let y = row as f64 + 0.5;
+            let (mut from, mut to) = (f64::MAX, f64::MIN);
+            for (p, q) in [(a, b), (b, c), (c, a)] {
+                if (p[1] - y) * (q[1] - y) <= 0.0 && p[1] != q[1] {
+                    let x = p[0] + (y - p[1]) / (q[1] - p[1]) * (q[0] - p[0]);
+                    (from, to) = (from.min(x), to.max(x));
+                }
+            }
+            let start = (from - 0.5 - 1e-6).ceil().max(0.0) as usize;
+            let end = (to - 0.5 + 1e-6).floor();
+            if from > to || end < 0.0 {
+                continue;
+            }
+            let end = (end as usize + 1).min(w);
+            if start >= end {
+                continue;
+            }
+            let line = (row - top_row) * w;
+            let depths = &mut depth[line + start..line + end];
+            let span = &mut pixels[line + start..line + end];
+            // Where each value starts on this row; it then grows evenly.
+            let (dx, dy) = (start as f64 + 0.5 - a[0], y - a[1]);
+            let z = (a[2] + dzdx * dx + dzdy * dy) as f32;
+            let light = (light0 + dldx * dx + dldy * dy) as f32;
+            let shine = (shine0 + dsdx * dx + dsdy * dy) as f32;
+            let (dz, dl, ds) = (dzdx as f32, dldx as f32, dsdx as f32);
+            let mut step = 0.0f32;
+            for (nearest, pixel) in depths.iter_mut().zip(span) {
+                let here = z + dz * step;
+                if here > *nearest {
+                    let colour = match flat {
+                        Some(colour) => colour,
+                        None => shade(light + dl * step, shine + ds * step),
+                    };
+                    if face.glass {
+                        const ALPHA: u32 = 26;
+                        let under = *pixel;
+                        *pixel = std::array::from_fn(|i| {
+                            ((u32::from(colour[i]) * ALPHA + u32::from(under[i]) * (255 - ALPHA))
+                                / 255) as u8
+                        });
+                    } else {
+                        *nearest = here;
+                        *pixel = colour;
+                    }
+                }
+                step += 1.0;
+            }
+        }
+    }
+}
+
+type Buffers = (Vec<[u8; 4]>, Vec<f32>);
+
+thread_local! {
+    static BUFFERS: std::cell::Cell<Buffers> = const { std::cell::Cell::new((Vec::new(), Vec::new())) };
+}
+
 /// Averages each 2 by 2 block, two channels at a time.
-fn halve(pixels: &[[u8; 4]], width: usize) -> Vec<u8> {
+fn halve(pixels: &[[u8; 4]], width: usize, out: &mut [u8]) {
     const EVEN: u32 = 0x00ff_00ff;
-    let mut out = Vec::with_capacity(pixels.len());
+    let mut out = out.as_chunks_mut::<4>().0.iter_mut();
     for pair in pixels.chunks_exact(width * 2) {
         let (top, bottom) = pair.split_at(width);
         for (a, b) in top.as_chunks::<2>().0.iter().zip(bottom.as_chunks::<2>().0) {
             let block = [a[0], a[1], b[0], b[1]].map(u32::from_ne_bytes);
             // Most of a picture is empty or one flat colour.
+            let Some(out) = out.next() else {
+                return;
+            };
             if block[0] == block[1] && block[0] == block[2] && block[0] == block[3] {
-                out.extend_from_slice(&a[0]);
+                *out = a[0];
                 continue;
             }
             let (mut even, mut odd) = (0, 0);
@@ -486,10 +550,9 @@ fn halve(pixels: &[[u8; 4]], width: usize) -> Vec<u8> {
                 odd += (pixel >> 8) & EVEN;
             }
             let mixed = ((even >> 2) & EVEN) | (((odd >> 2) & EVEN) << 8);
-            out.extend_from_slice(&mixed.to_ne_bytes());
+            *out = mixed.to_ne_bytes();
         }
     }
-    out
 }
 
 /// Points on a circle in the x/y plane.

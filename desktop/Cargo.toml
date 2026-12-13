@@ -36,3 +36,13 @@ lto = true
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# Only used to look for and download updates, so small matters more than fast.
+[profile.release.package.ureq]
+opt-level = "s"
+[profile.release.package.ureq-proto]
+opt-level = "s"
+[profile.release.package.rustls]
+opt-level = "s"
+[profile.release.package.rustls-webpki]
+opt-level = "s"
