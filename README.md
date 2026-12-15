@@ -25,6 +25,7 @@ PC Multitool has three editions. They share the same purpose, but have separate 
 | **Desktop (v4.x)** | Linux x86-64, Windows x86-64 | Main native app, graphical tools, 3D previews and dyno | [v4.0.0 downloads](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0) |
 | **Terminal (v3.x, legacy)** | Linux, Windows, macOS | Keyboard-driven terminal interface | [Legacy downloads](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0) · [Guide](legacy/README.md) |
 | **Web** | Any modern browser | Quick calculations without installing anything | [Open the web app](https://xad0.github.io/Plane-crazy-multitool/) |
+| **Android** | Android 8+ | The web app as an installable phone app, portrait and landscape | [Android releases](https://github.com/xad0/Plane-crazy-multitool/releases?q=android) · [Guide](mobile/README.md) |
 
 The desktop app is the main edition going forward. The original v3.x terminal app remains available as a legacy edition. Its Linux, Windows and macOS packages are mirrored alongside the desktop downloads on the [v4.0.0 release page](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v4.0.0); the original [v3.0.0 release](https://github.com/xad0/Plane-crazy-multitool/releases/tag/v3.0.0) remains available too. The web app is hosted separately and does not need a release download.
 

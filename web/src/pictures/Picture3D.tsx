@@ -126,13 +126,27 @@ export default function Picture3D({ tool, spec, hue, caption, empty, onFail }: P
     // Pointer: drag to turn, wheel to zoom, double-click to reset.
     let last = { x: 0, y: 0 };
     const isRing = () => latest.current.tool === "gear";
+    // Fingers on the picture: two of them pinch to zoom, and two quick taps reset the view.
+    const fingers = new Map<number, { x: number; y: number }>();
+    let pinch = 0, tap = { time: 0, x: 0, y: 0 };
+    const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
     const down = (e: PointerEvent) => {
       if ((e.target as HTMLElement).closest("button")) return;
+      if (e.pointerType === "touch") { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (fingers.size === 2) pinch = spread(); }
       view.current.pressed = true; last = { x: e.clientX, y: e.clientY };
       hostEl.setPointerCapture(e.pointerId); kick();
     };
     const move = (e: PointerEvent) => {
       const v = view.current;
+      if (fingers.has(e.pointerId)) {
+        fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (fingers.size >= 2) {
+          const now = spread();
+          if (pinch > 0 && !latest.current.lock) { v.zoom = clamp(v.zoom * (now / pinch), isRing() ? 0.55 : 0.75, 2.5); kick(); }
+          pinch = now; last = { x: e.clientX, y: e.clientY };
+          return;
+        }
+      }
       if (!v.pressed || latest.current.lock) return;
       const dx = e.clientX - last.x, dy = e.clientY - last.y;
       last = { x: e.clientX, y: e.clientY };
@@ -140,7 +154,19 @@ export default function Picture3D({ tool, spec, hue, caption, empty, onFail }: P
       else { v.yaw = clamp(v.yaw + dx * 0.008, -1.3, 1.3); v.pitch = clamp(v.pitch + dy * 0.008, -1.2, 1.2); }
       kick();
     };
-    const up = () => { view.current.pressed = false; kick(); };
+    const up = (e: PointerEvent) => {
+      if (fingers.delete(e.pointerId)) {
+        pinch = 0;
+        const [rest] = [...fingers.values()];
+        // One finger stays down after a pinch: carry on turning from where it is, without a jump.
+        if (rest) { last = { ...rest }; return; }
+        if (e.type === "pointerup") {
+          const now = performance.now(), near = Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 30;
+          if (now - tap.time < 320 && near) { tap = { time: 0, x: 0, y: 0 }; reset(); } else tap = { time: now, x: e.clientX, y: e.clientY };
+        }
+      }
+      view.current.pressed = false; kick();
+    };
     const wheel = (e: WheelEvent) => {
       if (latest.current.lock) return;
       e.preventDefault();
@@ -192,7 +218,8 @@ export default function Picture3D({ tool, spec, hue, caption, empty, onFail }: P
   useEffect(() => { engine.current?.setColours(readColours(hue)); }, [settings.theme, settings.accent, hue]);
   useEffect(() => { engine.current?.kick(); }, [lock, settings.spin, settings.motion]);
 
-  const text = caption || (lock ? "Locked" : tool === "gear" ? "Hover to enlarge · drag to orbit" : "Drag to turn · scroll to zoom · double-click resets");
+  const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  const text = caption || (lock ? "Locked" : touch ? (tool === "gear" ? "Drag to orbit · pinch to zoom · double-tap resets" : "Drag to turn · pinch to zoom · double-tap resets") : tool === "gear" ? "Hover to enlarge · drag to orbit" : "Drag to turn · scroll to zoom · double-click resets");
   return (
     <div ref={host} className="picture" style={tint(hue)}>
       <div ref={canvasBox} className="picture-canvas" />

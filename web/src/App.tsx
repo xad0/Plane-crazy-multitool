@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { BottomNav } from "./components/BottomNav";
 import { Sidebar } from "./components/Sidebar";
 import { Button } from "./components/ui";
+import { lockScreen, ShellContext, useShellState } from "./lib/layout";
 import { runSearch } from "./lib/search";
 import { action } from "./lib/keys";
-import { copy, go, openTool, pinLast, unpin, useApp } from "./lib/store";
+import { copy, defaultStatus, getState, go, openTool, pinLast, unpin, update, useApp, type Screen } from "./lib/store";
+import { isToolId } from "./lib/tools";
 import { applyTheme } from "./lib/theme";
 import { Builds } from "./screens/Builds";
 import { Home } from "./screens/Home";
@@ -23,12 +26,41 @@ function useCramped() {
   return cramped;
 }
 
+/**
+ * Makes the phone's Back button (and a browser's) step out of a screen to Home instead of leaving the app.
+ * Home is the base entry; any other screen is one entry on top of it.
+ */
+function useBackToHome(screen: Screen, solo: string, editing: boolean) {
+  const key = `${screen}|${solo}|${editing ? 1 : 0}`;
+  useEffect(() => {
+    const at: string | undefined = history.state?.nav, home = screen === "home" && !editing, onBase = at === undefined || at === "home";
+    if (home) {
+      if (onBase) history.replaceState({ nav: "home" }, "");
+      else history.back();
+    } else if (onBase) history.pushState({ nav: key }, "");
+    else history.replaceState({ nav: key }, "");
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const pop = (e: PopStateEvent) => {
+      const nav = typeof e.state?.nav === "string" ? e.state.nav : "home";
+      const [to, tool, edit] = nav.split("|");
+      update({ screen: (to || "home") as Screen, solo: isToolId(tool) ? tool : getState().solo, editing: edit === "1" });
+    };
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, []);
+}
+
 export function App() {
   const app = useApp(), cramped = useCramped(), search = useRef<HTMLInputElement>(null);
+  const shell = useShellState(app.settings.orientation);
   const [query, setQuery] = useState("");
+  const phone = shell.phone, portrait = phone && shell.shape === "portrait", landscape = phone && shell.shape === "landscape";
+  useBackToHome(app.screen, app.solo, app.editing);
 
   // Layout effect so the CSS variables are set before any canvas reads them.
   useLayoutEffect(() => applyTheme(app.settings.theme, app.settings.accent, app.settings.motion), [app.settings.theme, app.settings.accent, app.settings.motion]);
+  useEffect(() => { void lockScreen(app.settings.orientation); }, [app.settings.orientation]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.isComposing) return;
@@ -56,35 +88,40 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [app.screen]);
 
+  const classes = ["app", phone || cramped ? "compact" : "", phone ? "phone" : "", phone ? shell.shape : ""].filter(Boolean).join(" ");
   return (
-    <div className="app">
-      <Sidebar cramped={cramped} />
-      <div className="main">
-        <form className="searchbar" role="search" onSubmit={e => { e.preventDefault(); if (query.trim() && runSearch(query)) setQuery(""); }}>
-          <input ref={search} value={query} onChange={e => setQuery(e.target.value)} aria-label="Quick search" placeholder="Quick search (Ctrl+K): gear 24, train 12 36, ratio 1.5, dyno" autoComplete="off" spellCheck={false} />
-        </form>
-        {app.pins.length > 0 && (
-          <div className="pins" aria-label="Pinned values">
-            {app.pins.map((pin, i) => (
-              <span className="pin" key={`${pin.label}-${pin.value}-${i}`}>
-                <Button onClick={() => copy(pin.value, pin.label)} title={`Copy ${pin.value}`}>{pin.label}: {pin.value}</Button>
-                <Button onClick={() => unpin(i)} label={`Unpin ${pin.label}`}>×</Button>
-              </span>
-            ))}
+    <ShellContext.Provider value={shell}>
+      <div className={classes}>
+        {!portrait && <Sidebar cramped={cramped || landscape} />}
+        <div className="main">
+          <form className="searchbar" role="search" onSubmit={e => { e.preventDefault(); if (query.trim() && runSearch(query)) setQuery(""); }}>
+            <input ref={search} value={query} onChange={e => setQuery(e.target.value)} aria-label="Quick search" placeholder={phone ? "Quick search: gear 24, train 12 36, ratio 1.5" : "Quick search (Ctrl+K): gear 24, train 12 36, ratio 1.5, dyno"} autoComplete="off" spellCheck={false} enterKeyHint="search" />
+            {landscape && <Button onClick={pinLast}>Pin last</Button>}
+          </form>
+          {app.pins.length > 0 && (
+            <div className="pins" aria-label="Pinned values">
+              {app.pins.map((pin, i) => (
+                <span className="pin" key={`${pin.label}-${pin.value}-${i}`}>
+                  <Button onClick={() => copy(pin.value, pin.label)} title={`Copy ${pin.value}`}>{pin.label}: {pin.value}</Button>
+                  <Button onClick={() => unpin(i)} label={`Unpin ${pin.label}`}>×</Button>
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="content">
+            {app.screen === "home" && <Home />}
+            {app.screen === "tool" && <Solo id={app.solo} />}
+            {app.screen === "tools" && <ToolsMenu />}
+            {app.screen === "builds" && <Builds />}
+            {app.screen === "settings" && <Settings />}
           </div>
-        )}
-        <div className="content">
-          {app.screen === "home" && <Home />}
-          {app.screen === "tool" && <Solo id={app.solo} />}
-          {app.screen === "tools" && <ToolsMenu />}
-          {app.screen === "builds" && <Builds />}
-          {app.screen === "settings" && <Settings />}
+          <footer className="statusbar">
+            <span className={`status${app.status === defaultStatus ? " idle" : ""}`} role="status" aria-live="polite">{app.status}</span>
+            {!landscape && <Button onClick={pinLast}>Pin last</Button>}
+          </footer>
         </div>
-        <footer className="statusbar">
-          <span className="status" role="status" aria-live="polite">{app.status}</span>
-          <Button onClick={pinLast}>Pin last</Button>
-        </footer>
+        {portrait && <BottomNav />}
       </div>
-    </div>
+    </ShellContext.Provider>
   );
 }
