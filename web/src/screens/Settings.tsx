@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { ACCENTS, THEMES, THEME_OPTIONS, type Accent, type ThemeName } from "../lib/theme";
-import { defaultSettings, setSettings, useApp, type ChartSize } from "../lib/store";
+import { defaultSettings, ORIENTATIONS, setSettings, useApp, type ChartSize } from "../lib/store";
 import { Button, Field, SectionTitle, Toggle } from "../components/ui";
 import { SHORTCUTS } from "../lib/keys";
 import { TOOLS } from "../lib/tools";
+import { useShell } from "../lib/layout";
 
 const columns: Array<[string, string]> = [["teeth", "Teeth"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["value", "Compressor value"], ["compressors", "Compressors"]];
 const fields: Array<[string, string]> = [["value", "Compressor value"], ["compressors", "Compressors"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["teeth", "Number of teeth"], ["warnings", "Warnings"]];
@@ -12,18 +13,26 @@ type Section = typeof sections[number][0];
 
 export function Settings() {
   const { settings } = useApp();
+  const { phone } = useShell();
   const [section, setSection] = useState<Section>("appearance");
+  // A phone has no keyboard to take shortcuts from.
+  const shown = sections.filter(([key]) => !(phone && key === "keys"));
   const flip = (group: "columns" | "calculator", key: string) => setSettings({ [group]: { ...settings[group], [key]: !settings[group][key] } });
   const clampRange = (min: number, max: number) => setSettings({ referenceMin: Math.max(3, min), referenceMax: Math.max(Math.max(3, min), Math.min(202, max)) });
   return (
     <div className="page settings">
       <h1 className="page-title">Settings</h1>
       <div className="segmented tabs" role="tablist">
-        {sections.map(([key, label]) => <Button key={key} solid selected={section === key} onClick={() => setSection(key)}>{label}</Button>)}
+        {shown.map(([key, label]) => <Button key={key} solid selected={section === key} onClick={() => setSection(key)}>{label}</Button>)}
       </div>
 
       {section === "appearance" && (
         <div className="settings-group">
+          <SectionTitle hue={1}>SCREEN LAYOUT</SectionTitle>
+          <div className="segmented">
+            {ORIENTATIONS.map(o => <Button key={o} solid hue={1} className="caps" selected={settings.orientation === o} onClick={() => setSettings({ orientation: o })}>{o}</Button>)}
+          </div>
+          <p className="hint">Auto follows how you hold the phone. Portrait and Landscape lock the screen in the Android app. In a browser they only switch the layout: Portrait puts the menu along the bottom, Landscape along the side.</p>
           <SectionTitle>THEME</SectionTitle>
           <div className="swatches">
             {THEME_OPTIONS.map(([id, name]) => (

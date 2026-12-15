@@ -293,22 +293,58 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .button-grid.three { grid-template-columns: repeat(3, 1fr); }
 .button-grid.two { grid-template-columns: repeat(2, 1fr); }
 
-/* ── Small screens ─────────────────────────────────────────────────────── */
-@media (max-width: 639px) {
-  .workspace { grid-auto-rows: auto; padding: 6px; gap: 6px; }
-  .page { padding: 12px; }
-  .solo-body, .tile-body { padding: 8px; }
-  .field input { height: 40px; font-size: 16px; }
-  .searchbar input { height: 38px; font-size: 14px; }
-  .btn { min-height: 38px; }
-  .btn.solid { min-height: 42px; }
-  .side-item { min-height: 38px; }
-  .tile-controls button { min-width: 36px; min-height: 36px; }
-  .dyno-row .btn.solid { min-height: 40px; }
-  .chart-wrap, .chart-small .chart-wrap { height: 300px; } .chart-large .chart-wrap { height: 380px; }
-  .fullscreen-button { opacity: 1; }
-  .reference-range .field input { height: 32px; font-size: 14px; }
+/* ── Small screens and phones ──────────────────────────────────────────── */
+/* .compact is set for a phone shell or a narrow window: bigger touch targets. */
+.compact .workspace { grid-auto-rows: auto; padding: 6px; gap: 6px; }
+.compact .page { padding: 12px; }
+.compact .solo-body, .compact .tile-body { padding: 8px; }
+.compact .field input { height: 40px; font-size: 16px; }
+.compact .searchbar input { height: 38px; font-size: 14px; }
+.compact .btn { min-height: 38px; }
+.compact .btn.solid { min-height: 42px; }
+.compact .toggle { min-height: 42px; }
+.compact .side-item { min-height: 38px; }
+.compact .tile-controls button { min-width: 36px; min-height: 36px; }
+.compact .dyno-row .btn.solid { min-height: 40px; }
+.compact .chart-wrap, .compact.app .chart-small .chart-wrap { height: 300px; } .compact .chart-large .chart-wrap { height: 380px; }
+.compact .fullscreen-button { opacity: 1; }
+.compact .reference-range .field input { height: 32px; font-size: 14px; }
+.btn.caps { text-transform: capitalize; }
+.compact .tabs > .btn { flex: 1 1 0; min-width: 0; padding: 0 6px; }
+
+/* Phones: leave room for the system bars and the notch (the Android app reports them as safe-area insets). */
+body { overscroll-behavior: none; }
+.app {
+  padding-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  padding-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right, 0px));
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+  padding-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
 }
+.phone { -webkit-tap-highlight-color: transparent; user-select: none; }
+.phone input { user-select: text; }
+/* Dragging tile borders to resize is a mouse job; on a phone the tiles stack and scroll. */
+.phone .seam { display: none; }
+
+/* Portrait: content on top, the menu along the bottom. */
+.app.phone.portrait { flex-direction: column; }
+.app.phone.portrait .main { flex: 1 1 0; min-height: 0; }
+.bottom-nav { display: flex; flex: none; gap: 2px; padding: 4px; border-top: 1px solid var(--border); background: var(--surface); }
+.bottom-nav .tab {
+  position: relative; flex: 1 1 0; min-width: 0; min-height: 46px; padding: 0 4px; border: 0; border-radius: var(--radius-lg);
+  background: transparent; color: var(--muted); font-weight: 700; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background var(--quick), color var(--quick);
+}
+.bottom-nav .tab:active { background: var(--panel); }
+.bottom-nav .tab.selected { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
+.app.phone.portrait .statusbar { min-height: 30px; }
+
+/* Landscape: the menu is a thin rail on the left and the height goes to the content, so the search box shares a row with Pin last and messages float. */
+.app.phone.landscape .searchbar { display: flex; align-items: center; gap: 6px; padding: 4px 8px; }
+.app.phone.landscape .searchbar input { flex: 1; min-width: 0; height: 34px; }
+.app.phone.landscape .pins { padding-bottom: 4px; }
+.app.phone.landscape .statusbar { position: fixed; z-index: 20; left: 64px; bottom: 8px; min-height: 0; padding: 0; background: transparent; pointer-events: none; }
+.app.phone.landscape .status { padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); box-shadow: 0 4px 14px rgb(0 0 0 / .4); }
+.app.phone.landscape .status.idle { display: none; }
 
 /* ── 3D pictures ───────────────────────────────────────────────────────── */
 .picture { position: relative; flex: 1; width: 100%; min-height: 260px; border-radius: var(--radius-lg); overflow: hidden; background: var(--bg); touch-action: pan-y; user-select: none; cursor: grab; --tint: var(--accent); }

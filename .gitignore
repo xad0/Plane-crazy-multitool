@@ -11,3 +11,8 @@ coverage.out
 
 # Local backups
 *.backup
+
+# Android app (generated in CI, see mobile/README.md)
+mobile/node_modules/
+mobile/android/
+*.apk

@@ -7,13 +7,16 @@ import { isToolId, TOOLS, type ToolId } from "./tools";
 // ── Settings (persisted) ──────────────────────────────────────────────────────
 
 export type ChartSize = "small" | "medium" | "large";
+/** How the screen is laid out. Auto follows how the phone is held; the others pin portrait or landscape. */
+export type Orientation = "auto" | "portrait" | "landscape";
+export const ORIENTATIONS: Orientation[] = ["auto", "portrait", "landscape"];
 export type Settings = {
-  theme: ThemeName; accent: Accent; motion: boolean; pictures: boolean; spin: Record<string, boolean>;
+  theme: ThemeName; accent: Accent; motion: boolean; pictures: boolean; spin: Record<string, boolean>; orientation: Orientation;
   referenceEnabled: boolean; referenceMin: number; referenceMax: number; showDrawing: boolean; chartSize: ChartSize;
   columns: Record<string, boolean>; calculator: Record<string, boolean>;
 };
 export const defaultSettings: Settings = {
-  theme: "catppuccin-mocha", accent: "green", motion: true, pictures: true,
+  theme: "catppuccin-mocha", accent: "green", motion: true, pictures: true, orientation: "auto",
   spin: { gear: true, crank: true, wheel: true, dyno: true, piston: true, train: true, reverse: true },
   referenceEnabled: true, referenceMin: 4, referenceMax: 20, showDrawing: true, chartSize: "medium",
   columns: { teeth: true, full: true, half: true, offset: true, value: true, compressors: true },
@@ -59,7 +62,7 @@ export type AppState = {
 };
 
 const storageKey = "pc-multitool.web.v2", legacyKey = "pc-multitool.web.v1";
-export const defaultStatus = "Click a value to copy it.";
+export const defaultStatus = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches ? "Tap a value to copy it." : "Click a value to copy it.";
 /** A tool's number in a saved layout, the same as in the desktop app. */
 export const toIndex = (id: ToolId) => TOOLS.findIndex(t => t.id === id);
 const defaultTiles: ToolId[] = ["crank", "wheel", "train", "piston"];
@@ -77,6 +80,7 @@ function load(): Pick<AppState, "tiles" | "layout" | "builds" | "settings" | "co
       calculator: { ...defaultSettings.calculator, ...stored.calculator },
       spin: { ...defaultSettings.spin, ...stored.spin },
     };
+    if (!ORIENTATIONS.includes(settings.orientation)) settings.orientation = "auto";
     const tiles = Array.isArray(saved?.tiles) ? saved.tiles.filter(isToolId) : base.tiles;
     const pins = Array.isArray(saved?.pins) ? saved.pins.filter((p: Pin) => typeof p?.label === "string" && typeof p?.value === "string") : [];
     const locks: Record<string, Pose> = {};

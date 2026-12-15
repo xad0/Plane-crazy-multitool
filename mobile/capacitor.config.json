@@ -1,0 +1,9 @@
+{
+  "appId": "io.github.xad0.pcmultitool",
+  "appName": "PC Multitool",
+  "webDir": "../web/dist",
+  "backgroundColor": "#11111b",
+  "android": {
+    "allowMixedContent": false
+  }
+}
