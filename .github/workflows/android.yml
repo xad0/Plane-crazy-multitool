@@ -58,7 +58,7 @@ jobs:
           npm install --no-audit --no-fund
           npx cap add android
           python3 -m pip install pillow || python3 -m pip install --break-system-packages pillow
-          python3 -I scripts/prepare.py
+          python3 scripts/prepare.py
           npx cap sync android
 
       - name: Choose the signing key
