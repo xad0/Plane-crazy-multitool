@@ -63,6 +63,31 @@ def manifest() -> None:
             fail("could not find the activity in AndroidManifest.xml")
         path.write_text(text)
 
+def text_zoom() -> None:
+    # The web view scales text with the phone's font-size setting, which makes every control bigger than designed.
+    # The app has its own sizes, so pin the web view's text zoom to 100%.
+    found = list((APP / "src" / "main" / "java").rglob("MainActivity.java"))
+    if len(found) != 1:
+        fail("could not find MainActivity.java")
+    path = found[0]
+    package = re.search(r"^package\s+([\w.]+);", path.read_text(), re.M)
+    if not package:
+        fail("could not read the package of MainActivity.java")
+    path.write_text(f"""package {package.group(1)};
+
+import com.getcapacitor.BridgeActivity;
+
+public class MainActivity extends BridgeActivity {{
+    @Override
+    public void onResume() {{
+        super.onResume();
+        if (getBridge() != null && getBridge().getWebView() != null) {{
+            getBridge().getWebView().getSettings().setTextZoom(100);
+        }}
+    }}
+}}
+""")
+
 def icons() -> None:
     if not ICON.exists():
         fail(f"missing {ICON}")
@@ -93,6 +118,7 @@ if __name__ == "__main__":
         fail("run `npx cap add android` first")
     patch_gradle()
     manifest()
+    text_zoom()
     icons()
     splash()
     print(f"prepared android app {version()[0]}")
