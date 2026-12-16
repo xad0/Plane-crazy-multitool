@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BottomNav } from "./components/BottomNav";
 import { Sidebar } from "./components/Sidebar";
 import { Button } from "./components/ui";
-import { lockScreen, ShellContext, useShellState } from "./lib/layout";
+import { lockScreen, ShellContext, useKeyboardOpen, useShellState } from "./lib/layout";
 import { runSearch } from "./lib/search";
 import { action } from "./lib/keys";
 import { copy, defaultStatus, getState, go, openTool, pinLast, unpin, update, useApp, type Screen } from "./lib/store";
@@ -53,7 +53,7 @@ function useBackToHome(screen: Screen, solo: string, editing: boolean) {
 
 export function App() {
   const app = useApp(), cramped = useCramped(), search = useRef<HTMLInputElement>(null);
-  const shell = useShellState(app.settings.orientation);
+  const shell = useShellState(app.settings.orientation), keyboard = useKeyboardOpen();
   const [query, setQuery] = useState("");
   const phone = shell.phone, portrait = phone && shell.shape === "portrait", landscape = phone && shell.shape === "landscape";
   useBackToHome(app.screen, app.solo, app.editing);
@@ -120,7 +120,7 @@ export function App() {
             {!phone && <Button onClick={pinLast}>Pin last</Button>}
           </footer>
         </div>
-        {portrait && <BottomNav />}
+        {portrait && !keyboard && <BottomNav />}
       </div>
     </ShellContext.Provider>
   );

@@ -40,7 +40,7 @@ function Picker() {
     <div className="page picker">
       <h2 className="page-title">Choose what Home shows</h2>
       <p className="hint">{deck
-        ? "Each tool you switch on gets a tab on Home. On Home, use < and > to move the open tab and × to remove it."
+        ? "Each tool you switch on gets a tab on Home. On Home, use < and > to move the open tab. Switch a tool off here to remove its tab."
         : "Each tool you switch on becomes a tile. Drag a tile by its title bar to rearrange it, and drag the borders between tiles to resize them."}</p>
       <div className="picker-grid">
         {TOOLS.map(t => <Toggle key={t.id} on={tiles.includes(t.id)} onChange={() => { go("home", true); toggleTile(t.id); }} name={t.name} hue={t.hue} />)}
@@ -60,7 +60,6 @@ function Deck() {
   const strip = useRef<HTMLDivElement>(null);
   // Keep the open chip in view, also after it moves or the strip was scrolled by hand.
   useEffect(() => { strip.current?.querySelector<HTMLElement>(".chip.selected")?.scrollIntoView({ inline: "center", block: "nearest" }); }, [active, tiles]);
-  const close = () => { const next = tiles[index + 1] ?? tiles[index - 1]; if (next) setDeck(next); toggleTile(active); };
   return (
     <div className="deck" style={tint(info.hue)}>
       <div className="deck-bar">
@@ -74,7 +73,6 @@ function Deck() {
         <span className="deck-controls">
           <button type="button" aria-label={`Move ${info.name} earlier`} disabled={index === 0} onClick={() => moveTile(active, -1)}>&lt;</button>
           <button type="button" aria-label={`Move ${info.name} later`} disabled={index === tiles.length - 1} onClick={() => moveTile(active, 1)}>&gt;</button>
-          <button type="button" aria-label={`Remove ${info.name} from Home`} onClick={close}>×</button>
         </span>
       </div>
       <div className="tile-body deck-body" role="tabpanel" key={active}><Tool /></div>

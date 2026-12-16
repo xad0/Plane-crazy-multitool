@@ -2,7 +2,7 @@
 """Turns the freshly generated Capacitor Android project into the PC Multitool app.
 
 Run from mobile/ after `npx cap add android`. It sets the version from package.json, signs the release build,
-makes the launcher icons from the web app's icon and replaces Capacitor's splash picture with a plain one.
+sets the keyboard behaviour, makes the launcher icons from the web app's icon and replaces Capacitor's splash picture with a plain one.
 Needs Pillow (`pip install pillow`).
 """
 import json
@@ -53,6 +53,16 @@ def patch_gradle() -> None:
         fail("could not find the release build type in app/build.gradle")
     path.write_text(text)
 
+def manifest() -> None:
+    # Shrink the page when the keyboard opens, so the field being typed in stays visible.
+    path = APP / "src" / "main" / "AndroidManifest.xml"
+    text = path.read_text()
+    if "windowSoftInputMode" not in text:
+        text, count = re.subn(r"<activity\b", '<activity\n            android:windowSoftInputMode="adjustResize"', text, count=1)
+        if not count:
+            fail("could not find the activity in AndroidManifest.xml")
+        path.write_text(text)
+
 def icons() -> None:
     if not ICON.exists():
         fail(f"missing {ICON}")
@@ -82,6 +92,7 @@ if __name__ == "__main__":
     if not APP.exists():
         fail("run `npx cap add android` first")
     patch_gradle()
+    manifest()
     icons()
     splash()
     print(f"prepared android app {version()[0]}")

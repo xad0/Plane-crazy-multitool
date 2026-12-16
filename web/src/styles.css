@@ -17,6 +17,8 @@
 @media (prefers-reduced-motion: reduce) { :root { --quick: 0ms; --slow: 0ms; } *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 * { box-sizing: border-box; }
+/* No double-tap zoom, so taps are not held back waiting to see whether a second one follows. */
+html { touch-action: manipulation; }
 html, body, #root { height: 100%; }
 body { margin: 0; min-width: 320px; background: var(--bg); overflow: hidden; }
 button, input, select { font: inherit; color: inherit; }
@@ -305,6 +307,8 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .compact .toggle { min-height: 42px; }
 .compact .side-item { min-height: 38px; }
 .compact .tile-controls button { min-width: 36px; min-height: 36px; }
+/* Close sits apart from the move arrows so a thumb does not hit it by mistake. */
+.compact .tile-controls button:last-child { margin-left: 10px; }
 .compact .dyno-row .btn.solid { min-height: 40px; }
 .compact .chart-wrap, .compact.app .chart-small .chart-wrap { height: 300px; } .compact .chart-large .chart-wrap { height: 380px; }
 .compact .fullscreen-button { opacity: 1; }

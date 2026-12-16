@@ -44,12 +44,19 @@ export function Field({ label, value, onChange, placeholder, disabled, step, min
     const base = Number.isFinite(current) && value.trim() !== "" ? current : min;
     onChange(String(Math.max(min, base + (e.key === "ArrowUp" ? step : -step))));
   };
+  // On a touch screen, tapping a number selects it, so typing replaces it, and the field is scrolled clear of the keyboard.
+  const focus = (e: React.FocusEvent<HTMLInputElement>) => {
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
+    const el = e.currentTarget;
+    el.select();
+    setTimeout(() => { if (el.isConnected && document.activeElement === el) el.scrollIntoView({ block: "center", behavior: "smooth" }); }, 300);
+  };
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
       <input
         id={id} name={name} value={value} disabled={disabled} placeholder={placeholder} inputMode="decimal" autoComplete="off" spellCheck={false}
-        onChange={e => onChange(e.target.value)} onKeyDown={nudge}
+        onChange={e => onChange(e.target.value)} onKeyDown={nudge} onFocus={focus}
         onPaste={onPaste ? e => onPaste(e.clipboardData.getData("text"), e) : undefined}
       />
     </div>
