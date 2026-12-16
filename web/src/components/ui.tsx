@@ -1,4 +1,5 @@
 import { useId, type CSSProperties, type ReactNode } from "react";
+import { useShell } from "../lib/layout";
 import { copy } from "../lib/store";
 
 /** Colour for a tool or accent, taken from the shared hue variables. */
@@ -37,12 +38,17 @@ type FieldProps = {
 /** A text input drawn as a flat field. Up and Down arrows step a whole number. */
 export function Field({ label, value, onChange, placeholder, disabled, step, min = 0, onPaste, name }: FieldProps) {
   const id = useId();
+  const { phone } = useShell();
+  const move = (direction: 1 | -1) => {
+    if (!step) return;
+    const current = Number(value.replace(",", "."));
+    const base = Number.isFinite(current) && value.trim() !== "" ? current : min;
+    onChange(String(Math.max(min, Math.round((base + direction * step) * 1000) / 1000)));
+  };
   const nudge = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!step || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
     e.preventDefault();
-    const current = Number(value.replace(",", "."));
-    const base = Number.isFinite(current) && value.trim() !== "" ? current : min;
-    onChange(String(Math.max(min, base + (e.key === "ArrowUp" ? step : -step))));
+    move(e.key === "ArrowUp" ? 1 : -1);
   };
   // On a touch screen, tapping a number selects it, so typing replaces it, and the field is scrolled clear of the keyboard.
   const focus = (e: React.FocusEvent<HTMLInputElement>) => {
@@ -51,14 +57,25 @@ export function Field({ label, value, onChange, placeholder, disabled, step, min
     el.select();
     setTimeout(() => { if (el.isConnected && document.activeElement === el) el.scrollIntoView({ block: "center", behavior: "smooth" }); }, 300);
   };
+  const input = (
+    <input
+      id={id} name={name} value={value} disabled={disabled} placeholder={placeholder} inputMode="decimal" autoComplete="off" spellCheck={false}
+      onChange={e => onChange(e.target.value)} onKeyDown={nudge} onFocus={focus}
+      onPaste={onPaste ? e => onPaste(e.clipboardData.getData("text"), e) : undefined}
+    />
+  );
+  // On a phone, a whole-number field gets big minus and plus buttons so most edits need no keyboard.
+  const stepper = phone && step && !disabled;
   return (
-    <div className="field">
+    <div className={`field${stepper ? " stepped" : ""}`}>
       <label htmlFor={id}>{label}</label>
-      <input
-        id={id} name={name} value={value} disabled={disabled} placeholder={placeholder} inputMode="decimal" autoComplete="off" spellCheck={false}
-        onChange={e => onChange(e.target.value)} onKeyDown={nudge} onFocus={focus}
-        onPaste={onPaste ? e => onPaste(e.clipboardData.getData("text"), e) : undefined}
-      />
+      {stepper
+        ? <div className="field-box">
+            <button type="button" className="step" aria-label={`Decrease ${label}`} onClick={() => move(-1)}>&minus;</button>
+            {input}
+            <button type="button" className="step" aria-label={`Increase ${label}`} onClick={() => move(1)}>+</button>
+          </div>
+        : input}
     </div>
   );
 }
@@ -78,7 +95,7 @@ export function CopyValue({ raw, label, children, className = "" }: { raw: strin
 export function Row({ label, value, raw, accent, big }: { label: string; value: string; raw?: string | null; accent?: boolean; big?: boolean }) {
   const copyRaw = raw === undefined ? value : raw;
   return (
-    <div className={`row${big ? " big" : ""}`}>
+    <div className={`row${big ? " big" : ""}${accent ? " hero" : ""}`}>
       <span className="row-label">{label}</span>
       <strong className={accent ? "accented" : ""}>
         {copyRaw === null ? value : <CopyValue raw={copyRaw} label={label}>{value}</CopyValue>}

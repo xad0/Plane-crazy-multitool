@@ -1,10 +1,16 @@
 import { go, useApp, type Screen } from "../lib/store";
 
 type Tab = { label: string; screen: Screen; editing?: boolean };
-const TABS: Tab[] = [
+const WIDE: Tab[] = [
   { label: "Home", screen: "home" },
   { label: "Edit", screen: "home", editing: true },
   { label: "Tools", screen: "tools" },
+  { label: "Builds", screen: "builds" },
+  { label: "Settings", screen: "settings" },
+];
+// Portrait has room for three: the deck of tools is Home, so Edit and the Tools menu are reached from its + chip.
+const NARROW: Tab[] = [
+  { label: "Tools", screen: "home" },
   { label: "Builds", screen: "builds" },
   { label: "Settings", screen: "settings" },
 ];
@@ -14,8 +20,11 @@ export function BottomNav({ vertical = false }: { vertical?: boolean }) {
   const { screen, editing } = useApp();
   return (
     <nav className={`bottom-nav${vertical ? " vertical" : ""}`} aria-label="Main">
-      {TABS.map(tab => {
-        const selected = tab.screen === "tools" ? screen === "tools" || screen === "tool" : screen === tab.screen && Boolean(tab.editing) === editing;
+      {(vertical ? WIDE : NARROW).map(tab => {
+        const onTools = screen === "tools" || screen === "tool";
+        const selected = vertical
+          ? (tab.screen === "tools" ? onTools : screen === tab.screen && Boolean(tab.editing) === editing)
+          : (tab.screen === "home" ? screen === "home" || onTools : screen === tab.screen);
         return (
           <button key={tab.label} type="button" className={`tab${selected ? " selected" : ""}`} aria-current={selected ? "page" : undefined} onClick={() => go(tab.screen, Boolean(tab.editing))}>
             {tab.label}
