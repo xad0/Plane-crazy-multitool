@@ -392,3 +392,13 @@ body { overscroll-behavior: none; }
 .build-list li { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .build-list strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .build-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Icons: drawn in the text colour, so they follow the selected tint. */
+.icon { flex: none; }
+.side-item { display: flex; align-items: center; gap: 10px; }
+.sidebar.thin .side-item { justify-content: center; }
+.side-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.menu-card strong { display: flex; align-items: center; gap: 8px; }
+.bottom-nav .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.bottom-nav.vertical .tab { min-height: 54px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; }

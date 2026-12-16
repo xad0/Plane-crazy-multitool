@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { moveTile, openTool, setDeck, toggleTile, go, setLayout, toIndex, useApp } from "../lib/store";
 import { useShell } from "../lib/layout";
+import { Icon } from "../components/Icon";
 import { arrange, current, drag, resize, seams, setCompactTiling, write, type Drop, type Rect } from "../lib/tiling";
 import { TOOLS, toolInfo, type ToolId } from "../lib/tools";
 import { Button, Toggle, tint } from "../components/ui";
@@ -66,7 +67,7 @@ function Deck() {
         <div className="chips" ref={strip} role="tablist" aria-label="Tools on Home">
           {tiles.map(id => {
             const t = toolInfo(id);
-            return <button key={id} type="button" role="tab" aria-selected={id === active} className={`chip${id === active ? " selected" : ""}`} style={tint(t.hue)} onClick={() => setDeck(id)}>{t.name}</button>;
+            return <button key={id} type="button" role="tab" aria-selected={id === active} className={`chip${id === active ? " selected" : ""}`} style={tint(t.hue)} onClick={() => setDeck(id)}><Icon name={t.icon} size={18} />{t.name}</button>;
           })}
           <button type="button" className="chip add" aria-label="Choose which tools Home shows" onClick={() => go("home", true)}>+</button>
         </div>
