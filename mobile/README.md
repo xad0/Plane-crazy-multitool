@@ -31,6 +31,8 @@ For a private key (needed for Google Play), add the repository secrets `ANDROID_
 
 **Settings → Screen layout** has Auto, Portrait and Landscape. In the app, Portrait and Landscape lock the phone's screen; Auto follows how it is held. In both, the menu has the same five places (Home, Edit, Tools, Builds, Settings): along the bottom in portrait, down the side in landscape. The same choice works in a browser, where it only changes the layout.
 
-**Home on a phone** shows one tool at a time. A strip of tabs at the top switches between the tools you chose; `<` `>` move the open tab and `×` removes it, and `+` chooses which tools Home has. (On a computer Home keeps its draggable, resizable tiles.)
+**Home in portrait** shows one tool at a time. A strip of tabs at the top switches between the tools you chose; `<` `>` move the open tab and `×` removes it, and `+` chooses which tools Home has.
+
+**Home in landscape** tiles the tools like the computer app: drag a tile by its title bar to rearrange, drag the borders between tiles to resize. The layout is saved, and tiles may be shorter than on a computer so more fit on the sideways screen.
 
 **3D pictures on a touch screen:** drag sideways to turn, pinch to zoom, double-tap to reset. A vertical drag scrolls the page, so tap **Orbit** to give every drag to the picture and tilt it too.

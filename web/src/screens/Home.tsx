@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { moveTile, openTool, setDeck, toggleTile, go, setLayout, toIndex, useApp } from "../lib/store";
 import { useShell } from "../lib/layout";
-import { arrange, current, drag, resize, seams, write, type Drop, type Rect } from "../lib/tiling";
+import { arrange, current, drag, resize, seams, setCompactTiling, write, type Drop, type Rect } from "../lib/tiling";
 import { TOOLS, toolInfo, type ToolId } from "../lib/tools";
 import { Button, Toggle, tint } from "../components/ui";
 import { toolComponents } from "../tools";
@@ -35,11 +35,11 @@ function Tile({ id, index, count, rect, lifted, onGrab }: {
 
 /** Choose which tools Home shows. */
 function Picker() {
-  const { tiles, layout } = useApp(), { phone } = useShell();
+  const { tiles, layout } = useApp(), { phone, shape } = useShell(), deck = phone && shape === "portrait";
   return (
     <div className="page picker">
       <h2 className="page-title">Choose what Home shows</h2>
-      <p className="hint">{phone
+      <p className="hint">{deck
         ? "Each tool you switch on gets a tab on Home. On Home, use < and > to move the open tab and × to remove it."
         : "Each tool you switch on becomes a tile. Drag a tile by its title bar to rearrange it, and drag the borders between tiles to resize them."}</p>
       <div className="picker-grid">
@@ -47,7 +47,7 @@ function Picker() {
       </div>
       <div className="picker-actions">
         <Button solid onClick={() => go("home")} disabled={tiles.length === 0}>Done</Button>
-        {!phone && <Button onClick={() => setLayout("")} disabled={!layout}>Reset layout</Button>}
+        {!deck && <Button onClick={() => setLayout("")} disabled={!layout}>Reset layout</Button>}
       </div>
     </div>
   );
@@ -184,8 +184,10 @@ function Dock() {
   );
 }
 
+/** Portrait phones get the one-tool deck. Everything wider, a phone held sideways included, gets tiles you drag and resize. */
 export function Home() {
-  const { tiles, editing } = useApp(), { phone } = useShell();
+  const { tiles, editing } = useApp(), { phone, shape } = useShell();
+  setCompactTiling(phone);
   if (editing || tiles.length === 0) return <Picker />;
-  return phone ? <Deck /> : <Dock />;
+  return phone && shape === "portrait" ? <Deck /> : <Dock />;
 }

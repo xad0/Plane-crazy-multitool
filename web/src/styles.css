@@ -322,8 +322,9 @@ body { overscroll-behavior: none; }
 }
 .phone { -webkit-tap-highlight-color: transparent; user-select: none; }
 .phone input { user-select: text; }
-/* Dragging tile borders to resize is a mouse job; on a phone the tiles stack and scroll. */
-.phone .seam { display: none; }
+/* Tile borders are thin, so on a phone the touch area around them is bigger, and they show without a hover. */
+.phone .seam::before { content: ""; position: absolute; inset: -12px; }
+.phone .seam::after { opacity: .14; }
 /* The browser's fullscreen is unreliable inside the Android app, and turning the phone sideways does the same job. */
 .phone .fullscreen-button { display: none; }
 
@@ -339,8 +340,6 @@ body { overscroll-behavior: none; }
 .deck-controls button { min-width: 34px; min-height: 36px; border: 0; border-radius: var(--radius); background: transparent; color: var(--text); font-weight: 700; }
 .deck-controls button:disabled { opacity: .3; }
 .deck-body { flex: 1; min-height: 0; overflow: auto; padding: 8px; }
-.app.phone.landscape .chip { min-height: 32px; }
-.app.phone.landscape .deck-bar { padding-top: 4px; }
 .app.phone.landscape .picture { min-height: 170px; }
 
 /* Portrait: content on top, the menu along the bottom. */
