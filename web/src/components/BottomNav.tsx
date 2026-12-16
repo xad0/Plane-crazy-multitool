@@ -9,11 +9,11 @@ const TABS: Tab[] = [
   { label: "Settings", screen: "settings" },
 ];
 
-/** The phone's main navigation in portrait, within reach of the thumb. A single tool counts as part of Tools. */
-export function BottomNav() {
+/** The phone's main navigation: along the bottom in portrait, down the side in landscape. A single tool counts as part of Tools. */
+export function BottomNav({ vertical = false }: { vertical?: boolean }) {
   const { screen, editing } = useApp();
   return (
-    <nav className="bottom-nav" aria-label="Main">
+    <nav className={`bottom-nav${vertical ? " vertical" : ""}`} aria-label="Main">
       {TABS.map(tab => {
         const selected = tab.screen === "tools" ? screen === "tools" || screen === "tool" : screen === tab.screen && Boolean(tab.editing) === editing;
         return (

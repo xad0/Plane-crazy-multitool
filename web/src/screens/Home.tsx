@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { moveTile, openTool, toggleTile, go, setLayout, toIndex, useApp } from "../lib/store";
+import { moveTile, openTool, setDeck, toggleTile, go, setLayout, toIndex, useApp } from "../lib/store";
+import { useShell } from "../lib/layout";
 import { arrange, current, drag, resize, seams, write, type Drop, type Rect } from "../lib/tiling";
 import { TOOLS, toolInfo, type ToolId } from "../lib/tools";
 import { Button, Toggle, tint } from "../components/ui";
@@ -34,23 +35,55 @@ function Tile({ id, index, count, rect, lifted, onGrab }: {
 
 /** Choose which tools Home shows. */
 function Picker() {
-  const { tiles, layout } = useApp();
+  const { tiles, layout } = useApp(), { phone } = useShell();
   return (
     <div className="page picker">
       <h2 className="page-title">Choose what Home shows</h2>
-      <p className="hint">Each tool you switch on becomes a tile. Drag a tile by its title bar to rearrange it, and drag the borders between tiles to resize them.</p>
+      <p className="hint">{phone
+        ? "Each tool you switch on gets a tab on Home. On Home, use < and > to move the open tab and × to remove it."
+        : "Each tool you switch on becomes a tile. Drag a tile by its title bar to rearrange it, and drag the borders between tiles to resize them."}</p>
       <div className="picker-grid">
         {TOOLS.map(t => <Toggle key={t.id} on={tiles.includes(t.id)} onChange={() => { go("home", true); toggleTile(t.id); }} name={t.name} hue={t.hue} />)}
       </div>
       <div className="picker-actions">
         <Button solid onClick={() => go("home")} disabled={tiles.length === 0}>Done</Button>
-        <Button onClick={() => setLayout("")} disabled={!layout}>Reset layout</Button>
+        {!phone && <Button onClick={() => setLayout("")} disabled={!layout}>Reset layout</Button>}
       </div>
     </div>
   );
 }
 
-export function Home() {
+/** Phone Home: a strip of chips for the chosen tools, and the chosen one fills the screen. */
+function Deck() {
+  const { tiles, deck } = useApp();
+  const active: ToolId = tiles.includes(deck) ? deck : tiles[0], info = toolInfo(active), Tool = toolComponents[active], index = tiles.indexOf(active);
+  const strip = useRef<HTMLDivElement>(null);
+  // Keep the open chip in view, also after it moves or the strip was scrolled by hand.
+  useEffect(() => { strip.current?.querySelector<HTMLElement>(".chip.selected")?.scrollIntoView({ inline: "center", block: "nearest" }); }, [active, tiles]);
+  const close = () => { const next = tiles[index + 1] ?? tiles[index - 1]; if (next) setDeck(next); toggleTile(active); };
+  return (
+    <div className="deck" style={tint(info.hue)}>
+      <div className="deck-bar">
+        <div className="chips" ref={strip} role="tablist" aria-label="Tools on Home">
+          {tiles.map(id => {
+            const t = toolInfo(id);
+            return <button key={id} type="button" role="tab" aria-selected={id === active} className={`chip${id === active ? " selected" : ""}`} style={tint(t.hue)} onClick={() => setDeck(id)}>{t.name}</button>;
+          })}
+          <button type="button" className="chip add" aria-label="Choose which tools Home shows" onClick={() => go("home", true)}>+</button>
+        </div>
+        <span className="deck-controls">
+          <button type="button" aria-label={`Move ${info.name} earlier`} disabled={index === 0} onClick={() => moveTile(active, -1)}>&lt;</button>
+          <button type="button" aria-label={`Move ${info.name} later`} disabled={index === tiles.length - 1} onClick={() => moveTile(active, 1)}>&gt;</button>
+          <button type="button" aria-label={`Remove ${info.name} from Home`} onClick={close}>×</button>
+        </span>
+      </div>
+      <div className="tile-body deck-body" role="tabpanel" key={active}><Tool /></div>
+    </div>
+  );
+}
+
+/** Desktop and tablet Home: draggable, resizable tiles. */
+function Dock() {
   const { tiles, layout, editing } = useApp();
   const box = useRef<HTMLDivElement>(null), page = useRef<HTMLDivElement>(null), gesture = useRef<Gesture | null>(null);
   const [size, setSize] = useState<[number, number]>([0, 0]);
@@ -149,4 +182,10 @@ export function Home() {
       )}
     </div>
   );
+}
+
+export function Home() {
+  const { tiles, editing } = useApp(), { phone } = useShell();
+  if (editing || tiles.length === 0) return <Picker />;
+  return phone ? <Deck /> : <Dock />;
 }

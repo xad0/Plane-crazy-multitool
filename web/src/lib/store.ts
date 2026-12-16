@@ -59,6 +59,8 @@ export type AppState = {
   screen: Screen; solo: ToolId; editing: boolean; collapsed: boolean;
   tiles: ToolId[]; layout: string; builds: Build[]; settings: Settings; tools: ToolStates;
   pins: Pin[]; last: Pin | null; status: string; locks: Record<string, Pose>;
+  /** The tool shown on a phone's Home, where one tool fills the screen. */
+  deck: ToolId;
 };
 
 const storageKey = "pc-multitool.web.v2", legacyKey = "pc-multitool.web.v1";
@@ -96,7 +98,7 @@ const persisted = load();
 let state: AppState = {
   screen: "home", solo: "gear", editing: false, collapsed: persisted.collapsed,
   tiles: persisted.tiles, layout: persisted.layout, builds: persisted.builds, settings: persisted.settings, tools: defaultTools(persisted.settings),
-  pins: persisted.pins, last: null, status: defaultStatus, locks: persisted.locks,
+  pins: persisted.pins, last: null, status: defaultStatus, locks: persisted.locks, deck: persisted.tiles[0] ?? "gear",
 };
 const listeners = new Set<() => void>();
 
@@ -125,6 +127,7 @@ export const useTool = <K extends ToolId>(id: K) => {
 
 export const openTool = (id: ToolId) => update({ screen: "tool", solo: id, editing: false });
 export const go = (screen: Screen, editing = false) => update({ screen, editing });
+export const setDeck = (deck: ToolId) => update({ deck });
 export const toggleSidebar = () => update(s => ({ collapsed: !s.collapsed }));
 
 export function toggleTile(id: ToolId) {

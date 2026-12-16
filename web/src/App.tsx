@@ -92,7 +92,8 @@ export function App() {
   return (
     <ShellContext.Provider value={shell}>
       <div className={classes}>
-        {!portrait && <Sidebar cramped={cramped || landscape} />}
+        {landscape && <BottomNav vertical />}
+        {!phone && <Sidebar cramped={cramped} />}
         <div className="main">
           <form className="searchbar" role="search" onSubmit={e => { e.preventDefault(); if (query.trim() && runSearch(query)) setQuery(""); }}>
             <input ref={search} value={query} onChange={e => setQuery(e.target.value)} aria-label="Quick search" placeholder={phone ? "Quick search: gear 24, train 12 36, ratio 1.5" : "Quick search (Ctrl+K): gear 24, train 12 36, ratio 1.5, dyno"} autoComplete="off" spellCheck={false} enterKeyHint="search" />
