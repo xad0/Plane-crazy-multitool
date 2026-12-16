@@ -55,6 +55,29 @@ export function useShellState(preference: Orientation): Shell {
   return shell;
 }
 
+/** True while a phone's on-screen keyboard is up: a field has focus and the visible window is much shorter than the screen. */
+export function useKeyboardOpen(): boolean {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      const typing = document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
+      const visible = Math.min(window.innerHeight, window.visualViewport?.height ?? Infinity);
+      setOpen(typing && window.screen.height > 0 && visible < window.screen.height * 0.75);
+    };
+    window.addEventListener("resize", check);
+    window.visualViewport?.addEventListener("resize", check);
+    document.addEventListener("focusin", check);
+    document.addEventListener("focusout", check);
+    return () => {
+      window.removeEventListener("resize", check);
+      window.visualViewport?.removeEventListener("resize", check);
+      document.removeEventListener("focusin", check);
+      document.removeEventListener("focusout", check);
+    };
+  }, []);
+  return open;
+}
+
 export const ShellContext = createContext<Shell>({ phone: false, shape: "landscape" });
 export const useShell = () => useContext(ShellContext);
 

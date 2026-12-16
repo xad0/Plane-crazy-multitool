@@ -9,6 +9,12 @@ export const MIN_WIDTH = 300;
 /** Smallest tile height in a layout the user arranged, and in the automatic grid. */
 export const MIN_HEIGHT = 260;
 export const AUTO_MIN_HEIGHT = 380;
+/** On a phone held sideways the screen is only about 320 px tall, so tiles may be shorter. */
+const COMPACT_MIN_HEIGHT = 200;
+const COMPACT_AUTO_MIN_HEIGHT = 280;
+let compact = false;
+/** Switches the smallest tile height between a computer window and a sideways phone. Widths stay the same. */
+export const setCompactTiling = (on: boolean) => { compact = on; };
 const AUTO_COLUMN = 370;
 /** How close to the screen's edge a drop spans the whole side. */
 const EDGE = 14;
@@ -224,10 +230,10 @@ export function current(layout: string, order: number[], width: number): [Node, 
   const tree = read(layout);
   if (tree) {
     const mine = [...leaves(tree)].sort((a, b) => a - b), open = [...order].sort((a, b) => a - b);
-    if (mine.length === open.length && mine.every((t, i) => t === open[i]) && fits(tree, width)) return [tree, MIN_HEIGHT];
+    if (mine.length === open.length && mine.every((t, i) => t === open[i]) && fits(tree, width)) return [tree, compact ? COMPACT_MIN_HEIGHT : MIN_HEIGHT];
   }
   const auto = automatic(order, width);
-  return auto ? [auto, AUTO_MIN_HEIGHT] : null;
+  return auto ? [auto, compact ? COMPACT_AUTO_MIN_HEIGHT : AUTO_MIN_HEIGHT] : null;
 }
 
 const inside = (width: number, page: number): Rect => ({ x: GAP, y: GAP, width: width - 2 * GAP, height: page - 2 * GAP });

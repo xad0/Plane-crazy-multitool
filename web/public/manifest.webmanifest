@@ -1,0 +1,14 @@
+{
+  "name": "PC Multitool",
+  "short_name": "PC Multitool",
+  "description": "Plane Crazy engineering calculators",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#11111b",
+  "theme_color": "#11111b",
+  "icons": [
+    { "src": "icon.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

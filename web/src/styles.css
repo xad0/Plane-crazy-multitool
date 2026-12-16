@@ -17,6 +17,8 @@
 @media (prefers-reduced-motion: reduce) { :root { --quick: 0ms; --slow: 0ms; } *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 * { box-sizing: border-box; }
+/* No double-tap zoom, so taps are not held back waiting to see whether a second one follows. */
+html { touch-action: manipulation; }
 html, body, #root { height: 100%; }
 body { margin: 0; min-width: 320px; background: var(--bg); overflow: hidden; }
 button, input, select { font: inherit; color: inherit; }
@@ -275,7 +277,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 @container (min-width: 760px) { .dyno-body { grid-template-columns: minmax(0, 1fr) minmax(270px, 310px); } }
 .chart-wrap { position: relative; height: 420px; }
 .chart-small .chart-wrap { height: 300px; } .chart-large .chart-wrap { height: 580px; }
-.chart { display: block; width: 100%; height: 100%; touch-action: none; border-radius: var(--radius-lg); background: var(--bg); }
+.chart { display: block; width: 100%; height: 100%; touch-action: pan-y; border-radius: var(--radius-lg); background: var(--bg); }
 .chart-tip { position: absolute; top: 10px; right: 10px; padding: 5px 9px; border-radius: 6px; background: color-mix(in srgb, var(--surface) 92%, transparent); border: 1px solid var(--border); font-size: 12px; pointer-events: none; }
 .fullscreen-button { position: absolute; left: 54px; top: 10px; opacity: 0; transition: opacity var(--quick); min-height: 26px; font-size: 11px; background: color-mix(in srgb, var(--surface) 85%, transparent); }
 .chart-wrap:hover .fullscreen-button, .fullscreen-button:focus-visible { opacity: 1; }
@@ -305,6 +307,8 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .compact .toggle { min-height: 42px; }
 .compact .side-item { min-height: 38px; }
 .compact .tile-controls button { min-width: 36px; min-height: 36px; }
+/* Close sits apart from the move arrows so a thumb does not hit it by mistake. */
+.compact .tile-controls button:last-child { margin-left: 10px; }
 .compact .dyno-row .btn.solid { min-height: 40px; }
 .compact .chart-wrap, .compact.app .chart-small .chart-wrap { height: 300px; } .compact .chart-large .chart-wrap { height: 380px; }
 .compact .fullscreen-button { opacity: 1; }
@@ -322,8 +326,25 @@ body { overscroll-behavior: none; }
 }
 .phone { -webkit-tap-highlight-color: transparent; user-select: none; }
 .phone input { user-select: text; }
-/* Dragging tile borders to resize is a mouse job; on a phone the tiles stack and scroll. */
-.phone .seam { display: none; }
+/* Tile borders are thin, so on a phone the touch area around them is bigger, and they show without a hover. */
+.phone .seam::before { content: ""; position: absolute; inset: -12px; }
+.phone .seam::after { opacity: .14; }
+/* The browser's fullscreen is unreliable inside the Android app, and turning the phone sideways does the same job. */
+.phone .fullscreen-button { display: none; }
+
+/* Phone Home: one tool at a time. */
+.deck { --tint: var(--accent); height: 100%; display: flex; flex-direction: column; }
+.deck-bar { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 4px 0 8px; border-bottom: 2px solid var(--tint); }
+.chips { flex: 1; min-width: 0; display: flex; gap: 6px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.chips::-webkit-scrollbar { display: none; }
+.chip { --tint: var(--accent); flex: none; min-height: 36px; padding: 0 14px; border: 1px solid color-mix(in srgb, var(--tint) 40%, transparent); border-radius: 999px; background: transparent; color: var(--muted); font-weight: 700; white-space: nowrap; transition: background var(--quick), color var(--quick), border-color var(--quick); }
+.chip.selected { background: color-mix(in srgb, var(--tint) 22%, transparent); border-color: var(--tint); color: var(--tint); }
+.chip.add { padding: 0 13px; border-style: dashed; border-color: var(--border); color: var(--text); }
+.deck-controls { flex: none; display: flex; padding-bottom: 6px; }
+.deck-controls button { min-width: 34px; min-height: 36px; border: 0; border-radius: var(--radius); background: transparent; color: var(--text); font-weight: 700; }
+.deck-controls button:disabled { opacity: .3; }
+.deck-body { flex: 1; min-height: 0; overflow: auto; padding: 8px; }
+.app.phone.landscape .picture { min-height: 170px; }
 
 /* Portrait: content on top, the menu along the bottom. */
 .app.phone.portrait { flex-direction: column; }
@@ -336,24 +357,30 @@ body { overscroll-behavior: none; }
 }
 .bottom-nav .tab:active { background: var(--panel); }
 .bottom-nav .tab.selected { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
-.app.phone.portrait .statusbar { min-height: 30px; }
+.bottom-nav.vertical { flex-direction: column; justify-content: center; gap: 4px; width: 68px; padding: 4px; border-top: 0; border-right: 1px solid var(--border); overflow-y: auto; }
+.bottom-nav.vertical .tab { flex: none; min-height: 48px; font-size: 12px; }
 
 /* Landscape: the menu is a thin rail on the left and the height goes to the content, so the search box shares a row with Pin last and messages float. */
 .app.phone.landscape .searchbar { display: flex; align-items: center; gap: 6px; padding: 4px 8px; }
 .app.phone.landscape .searchbar input { flex: 1; min-width: 0; height: 34px; }
 .app.phone.landscape .pins { padding-bottom: 4px; }
-.app.phone.landscape .statusbar { position: fixed; z-index: 20; left: 64px; bottom: 8px; min-height: 0; padding: 0; background: transparent; pointer-events: none; }
-.app.phone.landscape .status { padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); box-shadow: 0 4px 14px rgb(0 0 0 / .4); }
-.app.phone.landscape .status.idle { display: none; }
+/* On a phone there is no status bar: a message floats for a moment, like a toast, and the space goes to the tools. */
+.app.phone .statusbar { position: fixed; z-index: 20; min-height: 0; padding: 0; background: transparent; pointer-events: none; }
+.app.phone.portrait .statusbar { left: 12px; right: 12px; bottom: calc(66px + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))); justify-content: center; }
+.app.phone.landscape .statusbar { left: 76px; bottom: 8px; }
+.app.phone .status { padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); box-shadow: 0 4px 14px rgb(0 0 0 / .4); }
+.app.phone .status.idle { display: none; }
 
 /* ── 3D pictures ───────────────────────────────────────────────────────── */
 .picture { position: relative; flex: 1; width: 100%; min-height: 260px; border-radius: var(--radius-lg); overflow: hidden; background: var(--bg); touch-action: pan-y; user-select: none; cursor: grab; --tint: var(--accent); }
 .picture:active { cursor: grabbing; }
+.picture.orbit { touch-action: none; }
 .picture.flat { display: flex; align-items: center; justify-content: center; padding: 10px; cursor: default; }
 .picture-canvas { position: absolute; inset: 0 0 24px 0; }
 .picture-canvas .gl { display: block; width: 100%; height: 100%; }
 .picture-empty { position: absolute; inset: 0 0 24px 0; display: grid; place-items: center; padding: 10px; background: var(--bg); pointer-events: none; }
 .lock-button { position: absolute; top: 6px; right: 6px; min-width: 72px; z-index: 2; background: color-mix(in srgb, var(--bg) 70%, transparent); }
+.orbit-button { position: absolute; top: 6px; right: 84px; min-width: 64px; z-index: 2; background: color-mix(in srgb, var(--bg) 70%, transparent); }
 .picture-caption { position: absolute; left: 8px; right: 8px; bottom: 4px; text-align: center; color: var(--muted); font-size: 11px; font-weight: 500; pointer-events: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @container (min-width: 980px) { .gear-body .drawing .picture { min-height: 420px; } }
 .pane > .field { flex: none; }
@@ -365,3 +392,13 @@ body { overscroll-behavior: none; }
 .build-list li { display: grid; gap: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
 .build-list strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .build-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Icons: drawn in the text colour, so they follow the selected tint. */
+.icon { flex: none; }
+.side-item { display: flex; align-items: center; gap: 10px; }
+.sidebar.thin .side-item { justify-content: center; }
+.side-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.menu-card strong { display: flex; align-items: center; gap: 8px; }
+.bottom-nav .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.bottom-nav.vertical .tab { min-height: 54px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; }

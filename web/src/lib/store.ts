@@ -1,4 +1,5 @@
 import { read, reconcile, swap, write } from "./tiling";
+import { restoreTools } from "./persist";
 import { useSyncExternalStore } from "react";
 import type { CrankLayout, DynoGraphMode, GearSize } from "./math";
 import type { Accent, ThemeName } from "./theme";
@@ -59,6 +60,8 @@ export type AppState = {
   screen: Screen; solo: ToolId; editing: boolean; collapsed: boolean;
   tiles: ToolId[]; layout: string; builds: Build[]; settings: Settings; tools: ToolStates;
   pins: Pin[]; last: Pin | null; status: string; locks: Record<string, Pose>;
+  /** The tool shown on a phone's Home, where one tool fills the screen. */
+  deck: ToolId;
 };
 
 const storageKey = "pc-multitool.web.v2", legacyKey = "pc-multitool.web.v1";
@@ -67,8 +70,8 @@ export const defaultStatus = typeof matchMedia === "function" && matchMedia("(po
 export const toIndex = (id: ToolId) => TOOLS.findIndex(t => t.id === id);
 const defaultTiles: ToolId[] = ["crank", "wheel", "train", "piston"];
 
-function load(): Pick<AppState, "tiles" | "layout" | "builds" | "settings" | "collapsed" | "pins" | "locks"> {
-  const base = { tiles: defaultTiles, layout: "", builds: [] as Build[], settings: defaultSettings, collapsed: false, pins: [] as Pin[], locks: {} as Record<string, Pose> };
+function load(): Pick<AppState, "tiles" | "layout" | "builds" | "settings" | "collapsed" | "pins" | "locks"> & { savedTools: unknown; deck?: ToolId } {
+  const base = { savedTools: undefined as unknown, deck: undefined as ToolId | undefined, tiles: defaultTiles, layout: "", builds: [] as Build[], settings: defaultSettings, collapsed: false, pins: [] as Pin[], locks: {} as Record<string, Pose> };
   try {
     // v1 only held settings, so a returning visitor keeps their theme and chart choices.
     const old = JSON.parse(localStorage.getItem(legacyKey) ?? "null");
@@ -88,20 +91,20 @@ function load(): Pick<AppState, "tiles" | "layout" | "builds" | "settings" | "co
       if (isToolId(tool) && [pose?.turn, pose?.yaw, pose?.pitch, pose?.zoom].every(Number.isFinite)) locks[tool] = pose;
     const layout = typeof saved?.layout === "string" ? reconcile(saved.layout, tiles.map(toIndex)) : "";
     const builds: Build[] = Array.isArray(saved?.builds) ? saved.builds.filter((b: Build) => typeof b?.name === "string" && b.name && b.tools && Array.isArray(b.tools.dyno?.rows)).map((b: Build) => ({ ...b, pinned: Boolean(b.pinned) })) : [];
-    return { tiles, layout, builds, settings, collapsed: Boolean(saved?.collapsed), pins, locks };
+    return { tiles, layout, builds, settings, collapsed: Boolean(saved?.collapsed), pins, locks, savedTools: saved?.tools, deck: isToolId(saved?.deck) ? saved.deck : undefined };
   } catch { return base; }
 }
 
 const persisted = load();
 let state: AppState = {
   screen: "home", solo: "gear", editing: false, collapsed: persisted.collapsed,
-  tiles: persisted.tiles, layout: persisted.layout, builds: persisted.builds, settings: persisted.settings, tools: defaultTools(persisted.settings),
-  pins: persisted.pins, last: null, status: defaultStatus, locks: persisted.locks,
+  tiles: persisted.tiles, layout: persisted.layout, builds: persisted.builds, settings: persisted.settings, tools: restoreTools(defaultTools(persisted.settings), persisted.savedTools),
+  pins: persisted.pins, last: null, status: defaultStatus, locks: persisted.locks, deck: persisted.deck ?? persisted.tiles[0] ?? "gear",
 };
 const listeners = new Set<() => void>();
 
 function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify({ settings: state.settings, tiles: state.tiles, layout: state.layout, builds: state.builds, collapsed: state.collapsed, pins: state.pins, locks: state.locks })); } catch { /* storage may be blocked */ }
+  try { localStorage.setItem(storageKey, JSON.stringify({ settings: state.settings, tiles: state.tiles, layout: state.layout, builds: state.builds, collapsed: state.collapsed, pins: state.pins, locks: state.locks, tools: state.tools, deck: state.deck })); } catch { /* storage may be blocked */ }
 }
 
 export function update(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)) {
@@ -125,6 +128,7 @@ export const useTool = <K extends ToolId>(id: K) => {
 
 export const openTool = (id: ToolId) => update({ screen: "tool", solo: id, editing: false });
 export const go = (screen: Screen, editing = false) => update({ screen, editing });
+export const setDeck = (deck: ToolId) => update({ deck });
 export const toggleSidebar = () => update(s => ({ collapsed: !s.collapsed }));
 
 export function toggleTile(id: ToolId) {

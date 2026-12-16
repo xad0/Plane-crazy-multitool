@@ -146,7 +146,7 @@ export function DynoTool() {
       const parsed = parseDynoPaste(await navigator.clipboard.readText());
       if (parsed.length === 0) return say("No SPS and torque pairs found on the clipboard.");
       patch({ rows: parsed }); say(`Pasted ${parsed.length} row${parsed.length === 1 ? "" : "s"}`);
-    } catch { say("Paste blocked: click a SPS cell and press Ctrl+V instead."); }
+    } catch { say(window.matchMedia("(pointer: coarse)").matches ? "Paste blocked: long-press an SPS cell and choose Paste instead." : "Paste blocked: click a SPS cell and press Ctrl+V instead."); }
   };
   const keep = () => {
     if (measurements.length === 0) return say("Enter some measurements first.");

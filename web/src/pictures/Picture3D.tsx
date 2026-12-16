@@ -42,6 +42,8 @@ export default function Picture3D({ tool, spec, hue, caption, empty, onFail }: P
   const app = useApp(), lock = app.locks[tool], { settings } = app;
   const host = useRef<HTMLDivElement>(null), canvasBox = useRef<HTMLDivElement>(null), engine = useRef<Engine | null>(null);
   const [hasPicture, setHasPicture] = useState(true);
+  // On a touch screen a vertical drag normally scrolls the page. Orbit hands every drag to the picture instead.
+  const [orbit, setOrbit] = useState(false);
   // Everything the draw loop reads, so it never has to be rebuilt.
   const view = useRef({ yaw: home(tool)[0], pitch: home(tool)[1], zoom: 1, scale: 0.75, turn: READY_TURN * speed(tool), hover: false, pressed: false, over: false });
   const latest = useRef({ tool, lock, spin: settings.spin[tool] !== false, motion: settings.motion });
@@ -69,6 +71,8 @@ export default function Picture3D({ tool, spec, hue, caption, empty, onFail }: P
 
     let palette = new Palette(readColours(hue)), kit = new Kit(palette), built: Built | null = null;
     let size = { w: 1, h: 1 }, raf = 0, visible = true, disposed = false;
+    // Without a mouse there is no hover to enlarge a picture, so it rests at full size instead of shrinking whenever a finger lifts.
+    const noHover = window.matchMedia("(hover: none)").matches;
 
     const draw = (now: number): boolean => {
       const st = latest.current, v = view.current, locked = st.lock;
@@ -80,7 +84,7 @@ export default function Picture3D({ tool, spec, hue, caption, empty, onFail }: P
       built.update(turn);
       built.root.rotation.set(pitch, yaw, 0, "XYZ");
       // The hover enlarges: 0.75 at rest, the zoom while hovered, the saved zoom while locked.
-      const big = v.over || v.pressed || v.hover || (locked && true);
+      const big = noHover || v.over || v.pressed || v.hover || (locked && true);
       const target = !big ? 0.75 : locked ? locked.zoom : v.zoom;
       v.scale += (target - v.scale) * 0.3;
       const settling = Math.abs(target - v.scale) > 0.002;
@@ -219,11 +223,12 @@ export default function Picture3D({ tool, spec, hue, caption, empty, onFail }: P
   useEffect(() => { engine.current?.kick(); }, [lock, settings.spin, settings.motion]);
 
   const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
-  const text = caption || (lock ? "Locked" : touch ? (tool === "gear" ? "Drag to orbit · pinch to zoom · double-tap resets" : "Drag to turn · pinch to zoom · double-tap resets") : tool === "gear" ? "Hover to enlarge · drag to orbit" : "Drag to turn · scroll to zoom · double-click resets");
+  const text = caption || (lock ? "Locked" : touch ? (orbit ? "Drag any way · pinch to zoom · double-tap resets" : "Drag sideways to turn · tap Orbit to tilt") : tool === "gear" ? "Hover to enlarge · drag to orbit" : "Drag to turn · scroll to zoom · double-click resets");
   return (
-    <div ref={host} className="picture" style={tint(hue)}>
+    <div ref={host} className={`picture${orbit ? " orbit" : ""}`} style={tint(hue)}>
       <div ref={canvasBox} className="picture-canvas" />
       {!hasPicture && <div className="picture-empty">{empty}</div>}
+      {touch && <Button solid selected={orbit} className="orbit-button" onClick={() => setOrbit(o => !o)} title="Drag in any direction instead of scrolling">Orbit</Button>}
       <Button solid selected={Boolean(lock)} className="lock-button" onClick={() => toggleRef.current()} title="Lock this view (Ctrl+L)">{lock ? "Unlock" : "Lock"}</Button>
       <p className="picture-caption">{text}</p>
     </div>

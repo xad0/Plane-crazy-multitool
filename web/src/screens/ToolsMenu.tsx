@@ -1,5 +1,6 @@
 import { openTool } from "../lib/store";
 import { TOOLS } from "../lib/tools";
+import { Icon } from "../components/Icon";
 import { tint } from "../components/ui";
 
 export function ToolsMenu() {
@@ -9,7 +10,7 @@ export function ToolsMenu() {
       <div className="menu-grid">
         {TOOLS.map(t => (
           <button key={t.id} type="button" className="menu-card" style={tint(t.hue)} onClick={() => openTool(t.id)}>
-            <strong>{t.name}</strong>
+            <strong><Icon name={t.icon} size={22} />{t.name}</strong>
             <span>{t.blurb}</span>
           </button>
         ))}

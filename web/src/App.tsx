@@ -2,11 +2,11 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BottomNav } from "./components/BottomNav";
 import { Sidebar } from "./components/Sidebar";
 import { Button } from "./components/ui";
-import { lockScreen, ShellContext, useShellState } from "./lib/layout";
+import { lockScreen, ShellContext, useKeyboardOpen, useShellState } from "./lib/layout";
 import { runSearch } from "./lib/search";
 import { action } from "./lib/keys";
 import { copy, defaultStatus, getState, go, openTool, pinLast, unpin, update, useApp, type Screen } from "./lib/store";
-import { isToolId } from "./lib/tools";
+import { isToolId, toolInfo } from "./lib/tools";
 import { applyTheme } from "./lib/theme";
 import { Builds } from "./screens/Builds";
 import { Home } from "./screens/Home";
@@ -53,8 +53,8 @@ function useBackToHome(screen: Screen, solo: string, editing: boolean) {
 
 export function App() {
   const app = useApp(), cramped = useCramped(), search = useRef<HTMLInputElement>(null);
-  const shell = useShellState(app.settings.orientation);
-  const [query, setQuery] = useState("");
+  const shell = useShellState(app.settings.orientation), keyboard = useKeyboardOpen();
+  const [query, setQuery] = useState(""), [sheet, setSheet] = useState(false);
   const phone = shell.phone, portrait = phone && shell.shape === "portrait", landscape = phone && shell.shape === "landscape";
   useBackToHome(app.screen, app.solo, app.editing);
 
@@ -88,15 +88,25 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [app.screen]);
 
+  const title = app.screen === "tool" ? toolInfo(app.solo).name : app.screen === "builds" ? "Builds" : app.screen === "settings" ? "Settings" : app.screen === "tools" ? "All tools" : "PC Multitool";
+  const hue = app.screen === "tool" ? toolInfo(app.solo).hue : 4;
   const classes = ["app", phone || cramped ? "compact" : "", phone ? "phone" : "", phone ? shell.shape : ""].filter(Boolean).join(" ");
   return (
     <ShellContext.Provider value={shell}>
       <div className={classes}>
-        {!portrait && <Sidebar cramped={cramped || landscape} />}
+        {landscape && <BottomNav vertical />}
+        {!phone && <Sidebar cramped={cramped} />}
         <div className="main">
-          <form className="searchbar" role="search" onSubmit={e => { e.preventDefault(); if (query.trim() && runSearch(query)) setQuery(""); }}>
+          {portrait && (
+            <header className="topbar" style={{ "--tint": `var(--hue-${hue})` } as React.CSSProperties}>
+              {app.screen !== "home" && <button type="button" className="topbar-back" aria-label="Back to Tools" onClick={() => go("home")}>&lsaquo;</button>}
+              <h1>{title}</h1>
+              <button type="button" className={`topbar-search${sheet ? " on" : ""}`} aria-expanded={sheet} onClick={() => { setSheet(v => !v); setTimeout(() => search.current?.focus(), 50); }}>Search</button>
+            </header>
+          )}
+          <div className={portrait ? `search-sheet${sheet ? " open" : ""}` : "search-wrap"}>
+          <form className="searchbar" role="search" onSubmit={e => { e.preventDefault(); if (query.trim() && runSearch(query)) { setQuery(""); setSheet(false); } }}>
             <input ref={search} value={query} onChange={e => setQuery(e.target.value)} aria-label="Quick search" placeholder={phone ? "Quick search: gear 24, train 12 36, ratio 1.5" : "Quick search (Ctrl+K): gear 24, train 12 36, ratio 1.5, dyno"} autoComplete="off" spellCheck={false} enterKeyHint="search" />
-            {landscape && <Button onClick={pinLast}>Pin last</Button>}
           </form>
           {app.pins.length > 0 && (
             <div className="pins" aria-label="Pinned values">
@@ -108,6 +118,7 @@ export function App() {
               ))}
             </div>
           )}
+          </div>
           <div className="content">
             {app.screen === "home" && <Home />}
             {app.screen === "tool" && <Solo id={app.solo} />}
@@ -116,11 +127,14 @@ export function App() {
             {app.screen === "settings" && <Settings />}
           </div>
           <footer className="statusbar">
-            <span className={`status${app.status === defaultStatus ? " idle" : ""}`} role="status" aria-live="polite">{app.status}</span>
-            {!landscape && <Button onClick={pinLast}>Pin last</Button>}
+            <span className={`status${app.status === defaultStatus ? " idle" : ""}`} role="status" aria-live="polite">
+              {app.status}
+              {phone && app.status !== defaultStatus && <button type="button" className="status-pin" onClick={pinLast}>Pin</button>}
+            </span>
+            {!phone && <Button onClick={pinLast}>Pin last</Button>}
           </footer>
         </div>
-        {portrait && <BottomNav />}
+        {portrait && !keyboard && <BottomNav />}
       </div>
     </ShellContext.Provider>
   );
