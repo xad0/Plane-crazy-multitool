@@ -353,7 +353,6 @@ body { overscroll-behavior: none; }
 }
 .bottom-nav .tab:active { background: var(--panel); }
 .bottom-nav .tab.selected { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); }
-.app.phone.portrait .statusbar { min-height: 30px; }
 .bottom-nav.vertical { flex-direction: column; justify-content: center; gap: 4px; width: 68px; padding: 4px; border-top: 0; border-right: 1px solid var(--border); overflow-y: auto; }
 .bottom-nav.vertical .tab { flex: none; min-height: 48px; font-size: 12px; }
 
@@ -361,9 +360,12 @@ body { overscroll-behavior: none; }
 .app.phone.landscape .searchbar { display: flex; align-items: center; gap: 6px; padding: 4px 8px; }
 .app.phone.landscape .searchbar input { flex: 1; min-width: 0; height: 34px; }
 .app.phone.landscape .pins { padding-bottom: 4px; }
-.app.phone.landscape .statusbar { position: fixed; z-index: 20; left: 76px; bottom: 8px; min-height: 0; padding: 0; background: transparent; pointer-events: none; }
-.app.phone.landscape .status { padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); box-shadow: 0 4px 14px rgb(0 0 0 / .4); }
-.app.phone.landscape .status.idle { display: none; }
+/* On a phone there is no status bar: a message floats for a moment, like a toast, and the space goes to the tools. */
+.app.phone .statusbar { position: fixed; z-index: 20; min-height: 0; padding: 0; background: transparent; pointer-events: none; }
+.app.phone.portrait .statusbar { left: 12px; right: 12px; bottom: calc(66px + max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px))); justify-content: center; }
+.app.phone.landscape .statusbar { left: 76px; bottom: 8px; }
+.app.phone .status { padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); box-shadow: 0 4px 14px rgb(0 0 0 / .4); }
+.app.phone .status.idle { display: none; }
 
 /* ── 3D pictures ───────────────────────────────────────────────────────── */
 .picture { position: relative; flex: 1; width: 100%; min-height: 260px; border-radius: var(--radius-lg); overflow: hidden; background: var(--bg); touch-action: pan-y; user-select: none; cursor: grab; --tint: var(--accent); }

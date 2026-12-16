@@ -97,7 +97,6 @@ export function App() {
         <div className="main">
           <form className="searchbar" role="search" onSubmit={e => { e.preventDefault(); if (query.trim() && runSearch(query)) setQuery(""); }}>
             <input ref={search} value={query} onChange={e => setQuery(e.target.value)} aria-label="Quick search" placeholder={phone ? "Quick search: gear 24, train 12 36, ratio 1.5" : "Quick search (Ctrl+K): gear 24, train 12 36, ratio 1.5, dyno"} autoComplete="off" spellCheck={false} enterKeyHint="search" />
-            {landscape && <Button onClick={pinLast}>Pin last</Button>}
           </form>
           {app.pins.length > 0 && (
             <div className="pins" aria-label="Pinned values">
@@ -118,7 +117,7 @@ export function App() {
           </div>
           <footer className="statusbar">
             <span className={`status${app.status === defaultStatus ? " idle" : ""}`} role="status" aria-live="polite">{app.status}</span>
-            {!landscape && <Button onClick={pinLast}>Pin last</Button>}
+            {!phone && <Button onClick={pinLast}>Pin last</Button>}
           </footer>
         </div>
         {portrait && <BottomNav />}
