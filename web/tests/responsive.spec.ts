@@ -212,6 +212,15 @@ test.describe("responsive touch layouts", () => {
       await expectNoHorizontalOverflow(page, viewport.width);
     }
   });
+
+  test("shows the release version as the last item in Settings", async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 873 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    const version = page.locator(".settings-version");
+    await expect(version).toHaveText("2.0.1");
+    expect(await version.evaluate(element => element.nextElementSibling === null)).toBe(true);
+  });
 });
 
 test.describe("responsive desktop layouts", () => {

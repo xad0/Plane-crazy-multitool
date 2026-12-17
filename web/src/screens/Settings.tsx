@@ -113,6 +113,7 @@ export function Settings() {
       )}
 
       <div className="settings-footer"><Button solid hue={3} onClick={() => setSettings({ ...defaultSettings })}>Reset to defaults</Button></div>
+      <footer className="settings-version" aria-label="App version">{APP_VERSION}</footer>
     </div>
   );
 }

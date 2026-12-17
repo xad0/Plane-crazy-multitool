@@ -172,6 +172,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .tabs > .btn { flex: 0 1 140px; }
 .field-pair.narrow { max-width: 360px; }
 .settings-footer { padding-top: 8px; }
+.settings-version { padding: 12px 0 4px; margin-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: .85em; font-variant-numeric: tabular-nums; text-align: center; }
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 8px; }
 .swatch { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); text-align: left; transition: border-color var(--quick), background var(--quick); }
 .swatch:hover { background: var(--panel); }
