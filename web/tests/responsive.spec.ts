@@ -218,8 +218,43 @@ test.describe("responsive touch layouts", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     const version = page.locator(".settings-version");
-    await expect(version).toHaveText("2.0.1");
+    await expect(version).toHaveText("2.1.1");
     expect(await version.evaluate(element => element.nextElementSibling === null)).toBe(true);
+  });
+
+  test("lets Settings hide and restore Quick search", async ({ page }) => {
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto("/");
+    await expect(page.getByRole("textbox", { name: "Quick search" })).toBeVisible();
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    const toggle = page.getByRole("switch", { name: "Show quick search bar" });
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
+    await toggle.click();
+    await expect(page.getByRole("textbox", { name: "Quick search" })).toBeHidden();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("pc-multitool.web.v2") ?? "{}").settings.quickSearch)).toBe(false);
+    await page.setViewportSize({ width: 393, height: 873 });
+    await expect(page.getByRole("button", { name: "Search", exact: true })).toBeHidden();
+    await toggle.click();
+    await expect(page.getByRole("button", { name: "Search", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await expect(page.getByRole("textbox", { name: "Quick search" })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("pc-multitool.web.v2") ?? "{}").settings.quickSearch)).toBe(true);
+  });
+
+  test("organizes settings into keyboard-navigable phone tabs", async ({ page }) => {
+    await page.setViewportSize({ width: 280, height: 653 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    const tabs = page.getByRole("tablist", { name: "Settings sections" });
+    const general = tabs.getByRole("tab", { name: "General" });
+    await expect(general).toHaveAttribute("aria-selected", "true");
+    await expect.poll(() => tabs.evaluate(element => element.scrollWidth > element.clientWidth)).toBe(true);
+    await expect(tabs.getByRole("tab", { name: "Appearance" })).toBeVisible();
+    await general.press("ArrowRight");
+    await expect(tabs.getByRole("tab", { name: "Appearance" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByText("THEME", { exact: true })).toBeVisible();
+    await tabs.getByRole("tab", { name: "Motion" }).click();
+    await expect(page.getByRole("switch", { name: "Animations and transitions" })).toBeVisible();
   });
 });
 

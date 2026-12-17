@@ -162,14 +162,17 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 
 .settings-group { display: flex; flex-direction: column; gap: 10px; }
 .settings-group .section-title { margin-top: 8px; }
+.settings-tabs { display: flex; flex: none; gap: 4px; max-width: 100%; padding: 2px 0 6px; overflow-x: auto; overscroll-behavior-x: contain; border-bottom: 1px solid var(--border); scrollbar-width: thin; }
+.settings-tab { flex: none; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-bottom-width: 2px; border-radius: 7px 7px 0 0; background: transparent; color: var(--muted); font-weight: 700; white-space: nowrap; }
+.settings-tab:hover { background: var(--surface); color: var(--text); }
+.settings-tab[aria-selected="true"] { border-bottom-color: var(--accent); background: var(--surface); color: var(--accent); }
+.settings-panel { min-width: 0; }
 .shortcut-list { display: flex; flex-direction: column; gap: 6px; margin: 0; max-width: 560px; }
 .shortcut-list > div { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--border); }
 .shortcut-list dt, .shortcut-list dd { margin: 0; }
 .shortcut-list dd { color: var(--muted); font-weight: 500; font-size: 13px; }
 .shortcut-list kbd { font: inherit; font-weight: 700; font-size: 12px; padding: 2px 7px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 @media (max-width: 479px) { .shortcut-list > div { grid-template-columns: 1fr; gap: 2px; } }
-.tabs { flex-wrap: wrap; }
-.tabs > .btn { flex: 0 1 140px; }
 .field-pair.narrow { max-width: 360px; }
 .settings-footer { padding-top: 8px; }
 .settings-version { padding: 12px 0 4px; margin-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: .85em; font-variant-numeric: tabular-nums; text-align: center; }
@@ -318,7 +321,6 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .compact .fullscreen-button { opacity: 1; }
 .compact .reference-range .field input { height: 32px; font-size: 14px; }
 .btn.caps { text-transform: capitalize; }
-.compact .tabs > .btn { flex: 1 1 0; min-width: 0; padding: 0 6px; }
 
 /* Phones: leave room for the system bars and the notch (the Android app reports them as safe-area insets). */
 body { overscroll-behavior: none; }

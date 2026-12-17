@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { ACCENTS, THEMES, THEME_OPTIONS, type Accent, type ThemeName } from "../lib/theme";
 import { defaultSettings, ORIENTATIONS, UI_SCALES, setSettings, useApp, type ChartSize } from "../lib/store";
 import { Button, Field, SectionTitle, Toggle } from "../components/ui";
@@ -9,31 +9,68 @@ import { APP_VERSION, checkForUpdate, installUpdate, useUpdate } from "../lib/up
 
 const columns: Array<[string, string]> = [["teeth", "Teeth"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["value", "Compressor value"], ["compressors", "Compressors"]];
 const fields: Array<[string, string]> = [["value", "Compressor value"], ["compressors", "Compressors"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["teeth", "Number of teeth"], ["warnings", "Warnings"]];
-const sections = [["appearance", "Appearance"], ["gear", "Gear"], ["dyno", "Dyno"], ["keys", "Shortcuts"]] as const;
+const sections = [["general", "General"], ["appearance", "Appearance"], ["motion", "Motion"], ["gear", "Gear"], ["dyno", "Dyno"], ["keys", "Shortcuts"]] as const;
 type Section = typeof sections[number][0];
 
 export function Settings() {
   const { settings } = useApp();
   const { phone } = useShell();
-  const [section, setSection] = useState<Section>("appearance");
+  const [section, setSection] = useState<Section>("general");
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   // A phone has no keyboard to take shortcuts from.
   const shown = sections.filter(([key]) => !(phone && key === "keys"));
+  const changeTabByKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const activeIndex = shown.findIndex(([key]) => key === section);
+    const nextIndex = event.key === "ArrowRight" ? (activeIndex + 1) % shown.length
+      : event.key === "ArrowLeft" ? (activeIndex - 1 + shown.length) % shown.length
+      : event.key === "Home" ? 0
+      : event.key === "End" ? shown.length - 1 : -1;
+    if (nextIndex < 0) return;
+    event.preventDefault();
+    setSection(shown[nextIndex][0]);
+    requestAnimationFrame(() => tabRefs.current[nextIndex]?.focus());
+  };
   const flip = (group: "columns" | "calculator", key: string) => setSettings({ [group]: { ...settings[group], [key]: !settings[group][key] } });
   const clampRange = (min: number, max: number) => setSettings({ referenceMin: Math.max(3, min), referenceMax: Math.max(Math.max(3, min), Math.min(202, max)) });
   return (
     <div className="page settings">
       <h1 className="page-title">Settings</h1>
-      <div className="segmented tabs" role="tablist">
-        {shown.map(([key, label]) => <Button key={key} solid selected={section === key} onClick={() => setSection(key)}>{label}</Button>)}
+      <div className="settings-tabs" role="tablist" aria-label="Settings sections" onKeyDown={changeTabByKey}>
+        {shown.map(([key, label], index) => <button
+          key={key} ref={node => { tabRefs.current[index] = node; }} type="button" role="tab"
+          id={`settings-tab-${key}`} aria-controls="settings-panel" aria-selected={section === key}
+          tabIndex={section === key ? 0 : -1} className={`settings-tab${section === key ? " selected" : ""}`}
+          onClick={() => setSection(key)}
+        >{label}</button>)}
       </div>
 
-      {section === "appearance" && (
+      <div id="settings-panel" role="tabpanel" aria-labelledby={`settings-tab-${section}`} className="settings-panel" tabIndex={0}>
+      {section === "general" && (
         <div className="settings-group">
           <SectionTitle hue={1}>SCREEN LAYOUT</SectionTitle>
           <div className="segmented">
             {ORIENTATIONS.map(o => <Button key={o} solid hue={1} className="caps" selected={settings.orientation === o} onClick={() => setSettings({ orientation: o })}>{o}</Button>)}
           </div>
           <p className="hint">Auto follows how you hold the phone. Portrait and Landscape lock the screen in the Android app. In a browser they only switch the layout: Portrait puts the menu along the bottom, Landscape along the side.</p>
+          <SectionTitle>QUICK SEARCH</SectionTitle>
+          <Toggle on={settings.quickSearch} onChange={quickSearch => setSettings({ quickSearch })} name="Show quick search bar" />
+          {phone && <>
+            <SectionTitle>INTERFACE SIZE</SectionTitle>
+            <div className="segmented">
+              {UI_SCALES.map(n => <Button key={n} solid hue={2} selected={settings.uiScale === n} onClick={() => setSettings({ uiScale: n })}>{n}%</Button>)}
+            </div>
+            <p className="hint">Makes buttons, numbers and text smaller or bigger together. 100% suits most phones.</p>
+            <SectionTitle>TOUCH</SectionTitle>
+            <Toggle on={settings.haptics} onChange={haptics => setSettings({ haptics })} name="Vibrate briefly when a value is copied" />
+            <Toggle on={settings.keepAwake} onChange={keepAwake => setSettings({ keepAwake })} name="Keep the screen on while the app is open" />
+            <p className="hint">Tip: swipe left or right on a tool to move to the next one.</p>
+          </>}
+          {isNative() && <AppUpdates />}
+        </div>
+      )}
+
+      {section === "appearance" && (
+        <div className="settings-group">
           <SectionTitle>THEME</SectionTitle>
           <div className="swatches">
             {THEME_OPTIONS.map(([id, name]) => (
@@ -47,23 +84,14 @@ export function Settings() {
           <div className="segmented wrap">
             {ACCENTS.map((a, i) => <Button key={a} solid hue={i} selected={settings.accent === a} onClick={() => setSettings({ accent: a as Accent })}>{a}</Button>)}
           </div>
-          {phone && <>
-            <SectionTitle>INTERFACE SIZE</SectionTitle>
-            <div className="segmented">
-              {UI_SCALES.map(n => <Button key={n} solid hue={2} selected={settings.uiScale === n} onClick={() => setSettings({ uiScale: n })}>{n}%</Button>)}
-            </div>
-            <p className="hint">Makes buttons, numbers and text smaller or bigger together. 100% suits most phones.</p>
-          </>}
-          {phone && <>
-            <SectionTitle>TOUCH</SectionTitle>
-            <Toggle on={settings.haptics} onChange={haptics => setSettings({ haptics })} name="Vibrate briefly when a value is copied" />
-            <Toggle on={settings.keepAwake} onChange={keepAwake => setSettings({ keepAwake })} name="Keep the screen on while the app is open" />
-            <p className="hint">Tip: swipe left or right on a tool to move to the next one.</p>
-          </>}
           <SectionTitle>FONT</SectionTitle>
           <Toggle on={settings.phoneFont} onChange={phoneFont => setSettings({ phoneFont })} name="Use the phone's own font" />
           <p className="hint">Off uses the font that comes with the app. On uses the font your phone normally shows.</p>
-          {isNative() && <AppUpdates />}
+        </div>
+      )}
+
+      {section === "motion" && (
+        <div className="settings-group">
           <SectionTitle>MOTION</SectionTitle>
           <Toggle on={settings.motion} onChange={motion => setSettings({ motion })} name="Animations and transitions" />
           <SectionTitle>3D PICTURES</SectionTitle>
@@ -111,6 +139,7 @@ export function Settings() {
           </dl>
         </div>
       )}
+      </div>
 
       <div className="settings-footer"><Button solid hue={3} onClick={() => setSettings({ ...defaultSettings })}>Reset to defaults</Button></div>
       <footer className="settings-version" aria-label="App version">{APP_VERSION}</footer>

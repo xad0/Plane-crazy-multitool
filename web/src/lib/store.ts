@@ -13,14 +13,14 @@ export type ChartSize = "small" | "medium" | "large";
 export type Orientation = "auto" | "portrait" | "landscape";
 export const ORIENTATIONS: Orientation[] = ["auto", "portrait", "landscape"];
 export type Settings = {
-  theme: ThemeName; accent: Accent; motion: boolean; pictures: boolean; spin: Record<string, boolean>; orientation: Orientation; phoneFont: boolean; updateCheck: boolean; uiScale: number; haptics: boolean; keepAwake: boolean;
+  theme: ThemeName; accent: Accent; motion: boolean; pictures: boolean; spin: Record<string, boolean>; orientation: Orientation; phoneFont: boolean; updateCheck: boolean; quickSearch: boolean; uiScale: number; haptics: boolean; keepAwake: boolean;
   referenceEnabled: boolean; referenceMin: number; referenceMax: number; showDrawing: boolean; chartSize: ChartSize;
   columns: Record<string, boolean>; calculator: Record<string, boolean>;
 };
 /** Interface size choices, in percent. The phone layouts scale every control with this. */
 export const UI_SCALES = [80, 90, 100, 110, 120];
 export const defaultSettings: Settings = {
-  theme: "catppuccin-mocha", accent: "green", motion: true, pictures: true, orientation: "auto", phoneFont: false, updateCheck: true, uiScale: 100, haptics: true, keepAwake: false,
+  theme: "catppuccin-mocha", accent: "green", motion: true, pictures: true, orientation: "auto", phoneFont: false, updateCheck: true, quickSearch: true, uiScale: 100, haptics: true, keepAwake: false,
   spin: { gear: true, crank: true, wheel: true, dyno: true, piston: true, train: true, reverse: true },
   referenceEnabled: true, referenceMin: 4, referenceMax: 20, showDrawing: true, chartSize: "medium",
   columns: { teeth: true, full: true, half: true, offset: true, value: true, compressors: true },
