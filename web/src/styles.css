@@ -183,8 +183,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .swatch-colours i + i { margin-left: -1px; }
 
 /* ── Workspace tiles ───────────────────────────────────────────────────── */
-.dock { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
-.dock-canvas { position: relative; flex: 1 1 0; min-height: 0; overflow: auto; }
+.dock { height: 100%; overflow: auto; }
 .dock-page { position: relative; }
 .tile.placed { position: absolute; transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease; }
 .dragging .tile.placed:not(.lifted), .seam-active .tile.placed { transition-duration: .12s; }

@@ -73,8 +73,6 @@
 .app.phone.landscape .field-box input { height: 1.8em; }
 .app.phone.landscape .field .step { width: 2em; }
 .app.phone.landscape .btn, .app.phone.landscape .btn.solid { min-height: max(30px, 2.2em); }
-.app.phone.landscape .dock-tools { flex: none; display: flex; justify-content: flex-end; padding: 2px 6px; border-bottom: 1px solid var(--border); }
-.app.phone.landscape .dock-tools .btn { min-height: 36px; padding: 0 .9em; }
 .app.phone.landscape .tile-body { padding: 5px; }
 .app.phone.landscape .tile-controls button { min-width: 36px; min-height: 36px; }
 .app.phone.landscape .tile-controls button:last-child { margin-left: 4px; }

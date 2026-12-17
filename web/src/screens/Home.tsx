@@ -49,7 +49,7 @@ function Picker() {
       </div>
       <div className="picker-actions">
         <Button solid onClick={() => go("home")} disabled={tiles.length === 0}>Done</Button>
-        {!deck && <Button onClick={() => setLayout("")} disabled={!layout}>Reset layout</Button>}
+        {!deck && <Button onClick={() => setLayout("")} disabled={!layout}>Auto arrange</Button>}
       </div>
     </div>
   );
@@ -98,7 +98,6 @@ function Deck() {
 /** Desktop and tablet Home: draggable, resizable tiles. */
 function Dock() {
   const { tiles, layout, editing } = useApp();
-  const { phone } = useShell();
   const box = useRef<HTMLDivElement>(null), page = useRef<HTMLDivElement>(null), gesture = useRef<Gesture | null>(null);
   const [size, setSize] = useState<[number, number]>([0, 0]);
   // The layout shown while a drag is under way. Letting go saves it; Esc drops it.
@@ -181,9 +180,7 @@ function Dock() {
 
   if (editing || tiles.length === 0) return <Picker />;
   return (
-    <div className="dock">
-      {phone && tiles.length > 1 && <div className="dock-tools" role="toolbar" aria-label="Tile layout"><Button onClick={() => setLayout("")}>Auto arrange</Button></div>}
-      <div className="dock-canvas" ref={box}>
+    <div className="dock" ref={box}>
       {arranged && shown && (
         <div className={`dock-page${live?.lift ? " dragging" : ""}`} ref={page} style={{ height: arranged[1] }}>
           {arranged[0].map(([tool, rect]) => {
@@ -196,7 +193,6 @@ function Dock() {
           ))}
         </div>
       )}
-      </div>
     </div>
   );
 }

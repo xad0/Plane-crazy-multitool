@@ -148,9 +148,12 @@ test.describe("responsive touch layouts", () => {
     }));
 
     await expect(page.locator(".app")).toHaveClass(/landscape/);
-    await expect(page.getByRole("button", { name: "Auto arrange" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Auto arrange" })).toBeHidden();
     await expect.poll(async () => new Set((await tileRects()).map(rect => rect.x)).size).toBe(2);
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Auto arrange" })).toBeVisible();
     await page.getByRole("button", { name: "Auto arrange" }).click();
+    await page.getByRole("button", { name: "Done", exact: true }).click();
     await expect.poll(async () => new Set((await tileRects()).map(rect => rect.x)).size).toBe(3);
 
     const tile = page.locator(".tile.placed").first();
