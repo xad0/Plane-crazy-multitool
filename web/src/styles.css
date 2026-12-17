@@ -334,7 +334,8 @@ body { overscroll-behavior: none; }
 .phone input { user-select: text; }
 /* Tile borders are thin, so on a phone the touch area around them is bigger, and they show without a hover. */
 .phone .seam::before { content: ""; position: absolute; top: -12px; right: -12px; bottom: -12px; left: -12px; }
-.phone .seam::after { opacity: .14; }
+.phone .seam::after, .phone .seam:hover::after { opacity: 0; }
+.phone .seam:active::after { opacity: .55; }
 /* The browser's fullscreen is unreliable inside the Android app, and turning the phone sideways does the same job. */
 .phone .fullscreen-button { display: none; }
 
