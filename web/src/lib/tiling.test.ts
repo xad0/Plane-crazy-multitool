@@ -1,10 +1,12 @@
-import { describe, expect, it } from "vitest";
-import { arrange, automatic, AUTO_MIN_HEIGHT, current, drag, dropped, GAP, MIN_HEIGHT, MIN_WIDTH, read, reconcile, resize, seams, targets, write, type Drop, type Rect } from "./tiling";
+import { afterEach, describe, expect, it } from "vitest";
+import { arrange, automatic, AUTO_MIN_HEIGHT, current, drag, dropped, fits, GAP, MIN_HEIGHT, MIN_WIDTH, read, reconcile, resize, seams, setCompactTiling, targets, write, type Drop, type Rect } from "./tiling";
 
 const tree = (text: string) => read(text)!;
 
 // These cases mirror the tests in desktop/src/tiling.rs.
 describe("tiling", () => {
+  afterEach(() => setCompactTiling(false));
+
   it("reads layouts back and refuses damage", () => {
     for (const text of ["3", "r(0,1)", "r(0,c(3,r(4,5)),6)"]) expect(write(tree(text))).toBe(text);
     expect(write(tree("r(0,r(1,2))"))).toBe("r(0,1,2)");
@@ -99,5 +101,20 @@ describe("tiling", () => {
     expect(grid([0, 1, 2], 800)).toBe("c(r(0,1),2)");
     expect(grid([0, 1, 2], 300)).toBe("c(0,1,2)");
     expect(automatic([], 900)).toBeNull();
+  });
+
+  it("uses compact widths for free three-column phone layouts", () => {
+    setCompactTiling(true);
+    const phone = automatic([0, 1, 2], 836)!;
+    expect(write(phone)).toBe("r(0,1,2)");
+    const [tiles] = arrange(phone, 200, 836, 406);
+    expect(tiles).toHaveLength(3);
+    expect(tiles.every(([, rect]) => rect.width >= 240)).toBe(true);
+    expect(fits(tree("r(0,1,2)"), 836)).toBe(true);
+    expect(write(automatic([0, 1, 2, 3], 836)!)).toBe("c(r(0,1,2),3)");
+    const rearranged = drag("c(r(0,1),2)", [0, 1, 2], [836, 406], 2, [400, 100], null);
+    expect(rearranged && write(rearranged[0])).toBe("r(0,2,1)");
+    setCompactTiling(false);
+    expect(fits(tree("r(0,1,2)"), 836)).toBe(false); // Desktop keeps its wider minimum.
   });
 });

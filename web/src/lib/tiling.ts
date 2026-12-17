@@ -9,13 +9,15 @@ export const MIN_WIDTH = 300;
 /** Smallest tile height in a layout the user arranged, and in the automatic grid. */
 export const MIN_HEIGHT = 260;
 export const AUTO_MIN_HEIGHT = 380;
-/** On a phone held sideways the screen is only about 320 px tall, so tiles may be shorter. */
+/** A sideways phone has less room in both dimensions, so tiles may be smaller. */
+const COMPACT_MIN_WIDTH = 240;
 const COMPACT_MIN_HEIGHT = 200;
 const COMPACT_AUTO_MIN_HEIGHT = 280;
 let compact = false;
-/** Switches the smallest tile height between a computer window and a sideways phone. Widths stay the same. */
+/** Switches the minimum tile dimensions between a computer window and a sideways phone. */
 export const setCompactTiling = (on: boolean) => { compact = on; };
 const AUTO_COLUMN = 370;
+const COMPACT_AUTO_COLUMN = 270;
 /** How close to the screen's edge a drop spans the whole side. */
 const EDGE = 14;
 /** The share of a part that was never resized. */
@@ -164,7 +166,7 @@ export function dropped(node: Node, tool: number, drop: Drop): Node {
 }
 
 function smallest(node: Node, leafHeight: number): [number, number] {
-  if (isLeaf(node)) return [MIN_WIDTH, leafHeight];
+  if (isLeaf(node)) return [compact ? COMPACT_MIN_WIDTH : MIN_WIDTH, leafHeight];
   let w = 0, h = 0;
   for (const p of node.children) {
     const [cw, ch] = smallest(p.node, leafHeight);
@@ -216,9 +218,9 @@ function seamsOf(node: Node, area: Rect, leafHeight: number, path: number[], out
 
 /** The grid used until the user arranges something, as wide as the window allows. */
 export function automatic(order: number[], width: number): Node | null {
-  const fit = Math.max(1, Math.floor(width / AUTO_COLUMN));
+  const fit = Math.max(1, Math.floor(width / (compact ? COMPACT_AUTO_COLUMN : AUTO_COLUMN)));
   // Four tiles look better as two by two than as three and one.
-  const columns = order.length === 4 && fit >= 2 ? 2 : Math.max(1, Math.min(order.length, fit));
+  const columns = order.length === 4 && fit >= 2 && !compact ? 2 : Math.max(1, Math.min(order.length, fit));
   const lines: Part[] = [];
   for (let i = 0; i < order.length; i += columns)
     lines.push({ share: EVEN, node: { row: true, children: order.slice(i, i + columns).map(t => ({ share: EVEN, node: { leaf: t } })) } });
