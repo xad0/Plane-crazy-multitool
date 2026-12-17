@@ -12,14 +12,15 @@
 .app.phone input, .app.phone button { font-family: inherit; }
 
 /* Top bar (portrait): where you are, a way back, and search. */
-.topbar { flex: none; display: flex; align-items: center; gap: .3em; min-height: 2.9em; padding: 0 .5em 0 .8em; border-bottom: 2px solid var(--tint); background: var(--surface); }
+.topbar { flex: none; display: flex; align-items: center; gap: .3em; min-height: 2.9em; padding: 0 .5em 0 .8em; border-bottom: 1px solid color-mix(in srgb, var(--tint) 44%, var(--border)); background: color-mix(in srgb, var(--tint) 5%, var(--surface)); }
 .topbar h1 { flex: 1; min-width: 0; margin: 0; font-size: 1.35em; font-weight: 700; line-height: 1; color: var(--tint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topbar-back { min-width: 2em; min-height: 2.6em; margin-left: -.5em; border: 0; background: transparent; color: var(--text); font-size: 2em; line-height: 1; }
-.topbar-search { min-height: 2.2em; padding: 0 .85em; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text); font-size: .93em; font-weight: 700; }
+.topbar-search { min-height: 2.2em; padding: 0 .85em; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text); font-size: .93em; font-weight: 700; transition: background var(--quick), border-color var(--quick), color var(--quick); }
 .topbar-search.on { border-color: var(--accent); color: var(--accent); }
+.topbar-search:active { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .search-sheet { display: none; flex: none; padding: .5em .6em .3em; border-bottom: 1px solid var(--border); background: var(--surface); }
 .search-sheet.open { display: block; }
-.app.phone .searchbar input { width: 100%; height: 2.6em; font-size: 1em; }
+.app.phone .searchbar input { width: 100%; min-height: 44px; height: 2.6em; font-size: 16px; }
 
 /* Update notice */
 .update-banner { background: var(--surface); flex: none; display: flex; align-items: center; gap: .5em; padding: .4em .7em; background: color-mix(in srgb, var(--accent) 22%, var(--surface)); border-bottom: 1px solid var(--accent); font-weight: 700; }
@@ -32,7 +33,7 @@
 .app.phone .field-box input { flex: 1; min-width: 0; height: 2em; text-align: center; font-size: 1em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .app.phone .field .step { flex: none; width: 2.2em; height: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); color: var(--text); font-size: 1.1em; font-weight: 700; line-height: 1; }
 .app.phone .field .step:active { background: var(--border); background: color-mix(in srgb, var(--tint, var(--accent)) 25%, var(--panel)); border-color: var(--tint, var(--accent)); }
-.app.phone .field label { font-size: .87em; }
+.app.phone .field label { font-size: max(12px, .94em); }
 
 /* The main answer is the biggest thing on a tool screen. */
 .app.phone .row { padding: .35em 0; border-bottom: 1px solid var(--border); border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
@@ -43,13 +44,15 @@
 .app.phone .row.hero .row-label { color: var(--tint, var(--accent)); font-weight: 700; }
 .app.phone .row.hero strong { font-size: 2.1em; font-weight: 700; line-height: 1.05; text-align: left; color: var(--text); }
 .app.phone .row.hero strong .copyable { color: var(--text); }
-.app.phone .section-title { font-size: .93em; letter-spacing: 0; text-transform: none; }
+.app.phone .section-title { font-size: 1em; letter-spacing: 0; text-transform: none; }
+.app.phone .hint, .app.phone .caption { font-size: max(12px, .95em); }
 
 /* Buttons, tabs and toggles share one size. */
 .app.phone .btn, .app.phone .btn.solid { min-height: max(34px, 2.4em); font-size: 1em; }
 .app.phone .toggle { min-height: max(36px, 2.5em); }
 .app.phone .chip { display: inline-flex; align-items: center; gap: .4em; min-height: max(32px, 2.2em); padding: 0 .7em; font-size: .93em; }
 .app.phone .deck-body { padding: .6em .6em 1em; }
+.app.phone.portrait .solo-body, .app.phone.portrait .tile-body { padding: 10px; }
 .app.phone .tile-controls button { min-width: 2em; min-height: 2em; }
 .app.phone .orbit-button { min-height: 2em; padding: 0 .7em; font-size: .87em; }
 
@@ -68,7 +71,7 @@
 .app.phone.landscape .bottom-nav.vertical { width: 4.3em; }
 .app.phone.landscape .bottom-nav.vertical .tab { min-height: 3.2em; font-size: .8em; padding: 0 2px; }
 .app.phone.landscape .statusbar { left: 4.8em; }
-.app.phone.landscape .searchbar input { height: 2.2em; }
+.app.phone.landscape .searchbar input { min-height: 36px; height: 36px; font-size: 14px; }
 .app.phone.landscape .row.hero strong { font-size: 1.7em; }
 .app.phone.landscape .field-box input { height: 1.8em; }
 .app.phone.landscape .field .step { width: 2em; }

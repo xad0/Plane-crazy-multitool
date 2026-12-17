@@ -28,7 +28,7 @@ h1, h2, p { margin: 0; }
 hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: calc(100% - 20px); }
 
 /* ── Shell ─────────────────────────────────────────────────────────────── */
-.app { display: flex; width: 100%; min-width: 0; min-height: 0; height: 100vh; height: 100dvh; overflow: hidden; }
+.app { display: flex; width: 100%; min-width: 0; min-height: 0; height: 100vh; height: 100dvh; overflow: hidden; background: radial-gradient(110% 85% at 50% 0, color-mix(in srgb, var(--accent) 4%, var(--bg)), var(--bg) 74%); }
 .main { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .content { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; border-top: 1px solid var(--border); }
 .content > * { animation: appear var(--slow) cubic-bezier(.05, .9, .1, 1.05) both; }
@@ -51,11 +51,11 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 
 .searchbar { padding: 6px 8px; }
 .searchbar input {
-  width: 100%; height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius);
-  background: var(--bg); font-weight: 500; transition: border-color var(--quick);
+  width: 100%; height: 30px; padding: 0 10px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); font-weight: 500; transition: border-color var(--quick), box-shadow var(--quick);
 }
 .searchbar input:hover { border-color: var(--muted); }
-.searchbar input:focus { border-color: var(--accent); outline: none; }
+.searchbar input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
 ::placeholder { color: var(--muted); opacity: 1; }
 
 .pins { display: flex; gap: 6px; padding: 0 8px 6px; overflow-x: auto; }
@@ -68,10 +68,10 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .btn {
   --tint: var(--accent);
   min-height: 28px; padding: 0 10px; border: 0; border-radius: var(--radius); background: transparent; color: var(--text);
-  font-weight: 700; transition: background var(--quick), color var(--quick), border-color var(--quick);
+  font-weight: 700; transition: background var(--quick), color var(--quick), border-color var(--quick), transform var(--quick);
 }
 .btn:hover { background: var(--panel); color: var(--tint); }
-.btn:active { background: color-mix(in srgb, var(--tint) 35%, transparent); }
+.btn:active { background: color-mix(in srgb, var(--tint) 35%, transparent); transform: scale(.985); }
 .btn.selected { background: color-mix(in srgb, var(--tint) 20%, transparent); color: var(--tint); }
 .btn:disabled { opacity: .4; cursor: not-allowed; }
 .btn.solid {
@@ -101,19 +101,20 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
 .field label { color: var(--muted); font-size: 12px; font-weight: 500; }
 .field input {
-  width: 100%; min-width: 40px; height: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: var(--radius);
-  background: var(--bg); font-weight: 500; transition: border-color var(--quick);
+  width: 100%; min-width: 40px; height: 32px; padding: 0 8px; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--surface); font-weight: 500; transition: border-color var(--quick), box-shadow var(--quick);
 }
 .field input:hover:not(:disabled) { border-color: var(--muted); }
-.field input:focus { border-color: var(--accent); outline: none; }
+.field input:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 16%, transparent); }
 .field input:disabled { opacity: .5; }
 .field-pair { display: flex; gap: 8px; }
 
 .toggle {
   display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 8px; border: 0; border-radius: 8px;
-  background: transparent; text-align: left; --tint: var(--accent); transition: background var(--quick);
+  background: transparent; text-align: left; --tint: var(--accent); transition: background var(--quick), transform var(--quick);
 }
-.toggle:hover { background: var(--panel); }
+.toggle:hover, .toggle:active { background: var(--panel); }
+.toggle:active { transform: scale(.99); }
 .toggle .track {
   position: relative; flex: none; width: 40px; height: 22px; border: 1px solid var(--muted); border-radius: 11px;
   background: var(--bg); transition: background var(--quick), border-color var(--quick);
@@ -163,7 +164,7 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .settings-group { display: flex; flex-direction: column; gap: 10px; }
 .settings-group .section-title { margin-top: 8px; }
 .settings-tabs { display: flex; flex: none; gap: 4px; max-width: 100%; padding: 2px 0 6px; overflow-x: auto; overscroll-behavior-x: contain; border-bottom: 1px solid var(--border); scrollbar-width: thin; }
-.settings-tab { flex: none; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-bottom-width: 2px; border-radius: 7px 7px 0 0; background: transparent; color: var(--muted); font-weight: 700; white-space: nowrap; }
+.settings-tab { flex: none; min-height: 36px; padding: 0 12px; border: 1px solid transparent; border-bottom-width: 2px; border-radius: 7px 7px 0 0; background: transparent; color: var(--muted); font-weight: 700; white-space: nowrap; transition: background var(--quick), color var(--quick), border-color var(--quick); }
 .settings-tab:hover { background: var(--surface); color: var(--text); }
 .settings-tab[aria-selected="true"] { border-bottom-color: var(--accent); background: var(--surface); color: var(--accent); }
 .settings-panel { min-width: 0; }
@@ -201,8 +202,8 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .seam:hover::after { opacity: .55; }
 .picker-actions { display: flex; gap: 8px; }
 .workspace { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); grid-auto-rows: minmax(340px, auto); gap: 8px; padding: 8px; }
-.tile { --tint: var(--accent); display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
-.tile-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 2px solid var(--tint); }
+.tile { --tint: var(--accent); display: flex; flex-direction: column; min-width: 0; border: 1px solid color-mix(in srgb, var(--border) 78%, transparent); border-radius: 12px; background: var(--surface); overflow: hidden; box-shadow: 0 3px 14px rgb(0 0 0 / .12); }
+.tile-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid color-mix(in srgb, var(--tint) 40%, var(--border)); background: color-mix(in srgb, var(--tint) 6%, var(--surface)); }
 .tile-title { padding: 6px 10px; border: 0; background: transparent; color: var(--tint); font-weight: 800; font-size: 13px; }
 .tile-title:hover { text-decoration: underline; }
 .tile-controls { display: flex; padding-right: 4px; }
@@ -212,14 +213,14 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .tile-body { flex: 1; min-height: 0; overflow: auto; padding: 10px; container-type: inline-size; }
 
 .solo { --tint: var(--accent); height: 100%; display: flex; flex-direction: column; }
-.solo-title { flex: none; padding: 6px 12px; border-bottom: 2px solid var(--tint); color: var(--tint); font-size: 13px; font-weight: 800; }
+.solo-title { flex: none; padding: 6px 12px; border-bottom: 1px solid color-mix(in srgb, var(--tint) 40%, var(--border)); background: color-mix(in srgb, var(--tint) 6%, var(--surface)); color: var(--tint); font-size: 13px; font-weight: 800; }
 .solo-body { flex: 1; min-height: 0; overflow: auto; padding: 12px; container-type: inline-size; }
 
 /* ── Tool layouts (respond to their container, so tiles and full screens both fit) ── */
 .tool-body { display: grid; gap: 12px; align-items: start; min-width: 0; }
 .tool-body.stack { max-width: 560px; }
 .pane { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.pane.drawing { align-self: stretch; align-items: stretch; justify-content: center; min-height: 260px; padding: 0; border-radius: var(--radius-lg); background: var(--bg); }
+.pane.drawing { align-self: stretch; align-items: stretch; justify-content: center; min-height: 260px; padding: 0; border: 1px solid color-mix(in srgb, var(--border) 68%, transparent); border-radius: var(--radius-lg); background: var(--surface); }
 .visual { width: 100%; height: auto; max-height: min(60vh, 520px); }
 .visual-empty { color: var(--muted); font-weight: 500; }
 @container (min-width: 520px) { .tool-body.split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); min-height: 100%; align-items: stretch; } }
@@ -344,11 +345,12 @@ body { overscroll-behavior: none; }
 
 /* Phone Home: one tool at a time. */
 .deck { --tint: var(--accent); height: 100%; display: flex; flex-direction: column; }
-.deck-bar { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 4px 0 8px; border-bottom: 2px solid var(--tint); }
+.deck-bar { flex: none; display: flex; align-items: center; gap: 4px; padding: 6px 4px 0 8px; border-bottom: 1px solid color-mix(in srgb, var(--tint) 44%, var(--border)); background: color-mix(in srgb, var(--tint) 5%, var(--surface)); }
 .chips { flex: 1; min-width: 0; display: flex; gap: 6px; padding-bottom: 6px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .chips::-webkit-scrollbar { display: none; }
-.chip { --tint: var(--accent); flex: none; min-height: 36px; padding: 0 14px; border: 1px solid color-mix(in srgb, var(--tint) 40%, transparent); border-radius: 999px; background: transparent; color: var(--muted); font-weight: 700; white-space: nowrap; transition: background var(--quick), color var(--quick), border-color var(--quick); }
+.chip { --tint: var(--accent); flex: none; min-height: 36px; padding: 0 14px; border: 1px solid color-mix(in srgb, var(--tint) 40%, transparent); border-radius: 999px; background: transparent; color: var(--muted); font-weight: 700; white-space: nowrap; transition: background var(--quick), color var(--quick), border-color var(--quick), transform var(--quick); }
 .chip.selected { background: color-mix(in srgb, var(--tint) 22%, transparent); border-color: var(--tint); color: var(--tint); }
+.chip:active { background: color-mix(in srgb, var(--tint) 28%, transparent); transform: scale(.985); }
 .chip.add { padding: 0 13px; border-style: dashed; border-color: var(--border); color: var(--text); }
 .deck-controls { flex: none; display: flex; padding-bottom: 6px; }
 .deck-controls button { min-width: 34px; min-height: 36px; border: 0; border-radius: var(--radius); background: transparent; color: var(--text); font-weight: 700; }
