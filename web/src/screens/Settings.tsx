@@ -4,7 +4,7 @@ import { defaultSettings, ORIENTATIONS, UI_SCALES, setSettings, useApp, type Cha
 import { Button, Field, SectionTitle, Toggle } from "../components/ui";
 import { SHORTCUTS } from "../lib/keys";
 import { TOOLS } from "../lib/tools";
-import { isNative, useShell } from "../lib/layout";
+import { isNative, useShell, webViewVersion } from "../lib/layout";
 import { APP_VERSION, checkForUpdate, installUpdate, useUpdate } from "../lib/update";
 
 const columns: Array<[string, string]> = [["teeth", "Teeth"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["value", "Compressor value"], ["compressors", "Compressors"]];
@@ -63,7 +63,7 @@ export function Settings() {
             <SectionTitle>TOUCH</SectionTitle>
             <Toggle on={settings.haptics} onChange={haptics => setSettings({ haptics })} name="Vibrate briefly when a value is copied" />
             <Toggle on={settings.keepAwake} onChange={keepAwake => setSettings({ keepAwake })} name="Keep the screen on while the app is open" />
-            <p className="hint">Tip: swipe left or right on a tool to move to the next one.</p>
+            <p className="hint">Tips: swipe left or right on a tool to move to the next one. Hold a value to copy and pin it.</p>
           </>}
           {isNative() && <AppUpdates />}
         </div>
@@ -142,6 +142,10 @@ export function Settings() {
       </div>
 
       <div className="settings-footer"><Button solid hue={3} onClick={() => setSettings({ ...defaultSettings })}>Reset to defaults</Button></div>
+      <p className="hint about">
+        {webViewVersion() ? `Web view ${webViewVersion()}` : "Web view unknown"} · screen {window.innerWidth}×{window.innerHeight} at {window.devicePixelRatio || 1}×
+        {webViewVersion() > 0 && webViewVersion() < 111 ? " · Older web view: some effects are simplified. Updating Android System WebView in the Play Store restores them." : ""}
+      </p>
       <footer className="settings-version" aria-label="App version">{APP_VERSION}</footer>
     </div>
   );

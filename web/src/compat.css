@@ -1,0 +1,19 @@
+/* Plain-colour stand-ins for color-mix(), which web views before Chrome 111 do not understand.
+   Without these, tinted highlights vanish and selected buttons lose their background. Modern web views skip this block. */
+@supports not (color: color-mix(in srgb, red, blue)) {
+  .side-item.selected, .btn.selected, .bottom-nav .tab.selected, .chip.selected, .reference-table tr.current td { background: var(--panel); }
+  .btn.selected, .chip.selected { border-color: var(--tint); }
+  .btn:active, .btn.solid:hover:not(:disabled), .btn.solid:active:not(:disabled), .copyable:hover, .copyable:focus-visible { background: var(--panel); }
+  .btn.solid { border-color: var(--tint); background: var(--panel); }
+  .btn.solid.selected { background: var(--tint); }
+  .size-slider { border-color: var(--hue-0); }
+  .message.error, .message.warn { background: var(--panel); }
+  .cylinder { fill: var(--surface); }
+  .hub { fill: var(--muted); }
+  .disc { fill: var(--hue-2); fill-opacity: .55; }
+  .gear.driven path { fill: var(--text); fill-opacity: .78; }
+  .gear path { stroke: var(--bg); stroke-opacity: .6; }
+  .chart-tip, .fullscreen-button { background: var(--surface); }
+  .chip { border-color: var(--border); }
+  .lock-button, .orbit-button { background: var(--bg); }
+}

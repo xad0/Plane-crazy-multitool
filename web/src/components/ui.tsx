@@ -1,6 +1,6 @@
-import { useId, type CSSProperties, type ReactNode } from "react";
+import { useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { useShell } from "../lib/layout";
-import { copy } from "../lib/store";
+import { copy, pinLast } from "../lib/store";
 
 /** Colour for a tool or accent, taken from the shared hue variables. */
 export const tint = (hue: number): CSSProperties => ({ "--tint": `var(--hue-${hue})` } as CSSProperties);
@@ -83,10 +83,19 @@ export function Field({ label, value, onChange, placeholder, disabled, step, min
 
 /** Wraps a displayed value. Click or press Enter to copy `raw`; the status bar confirms. */
 export function CopyValue({ raw, label, children, className = "" }: { raw: string; label: string; children: ReactNode; className?: string }) {
+  const timer = useRef(0), held = useRef(false);
+  const stop = () => window.clearTimeout(timer.current);
+  // On a touch screen, holding a value copies it and pins it in one go.
+  const start = (e: React.PointerEvent) => {
+    if (e.pointerType !== "touch") return;
+    held.current = false; stop();
+    timer.current = window.setTimeout(() => { held.current = true; void copy(raw, label).then(pinLast); }, 550);
+  };
   return (
     <span
       className={`copyable ${className}`.trim()} role="button" tabIndex={0} title={`Click to copy ${raw}`}
-      onClick={() => copy(raw, label)}
+      onPointerDown={start} onPointerUp={stop} onPointerLeave={stop} onPointerCancel={stop} onContextMenu={e => e.preventDefault()}
+      onClick={() => { if (held.current) { held.current = false; return; } void copy(raw, label); }}
       onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); copy(raw, label); } }}
     >{children}</span>
   );
