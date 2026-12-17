@@ -86,6 +86,9 @@ type OrientationPlugin = { lock(options: { orientation: string }): Promise<void>
 let plugin: OrientationPlugin | null | undefined;
 
 /** Locks the real screen in the Android app. In a browser this does nothing; the layout alone follows the choice. */
+/** The Chrome version of the web view the app is running in, or 0 when unknown. */
+export const webViewVersion = () => Number(/Chrome\/(\d+)/.exec(typeof navigator === "undefined" ? "" : navigator.userAgent)?.[1] ?? 0);
+
 export async function lockScreen(preference: Orientation): Promise<void> {
   if (!isNative()) return;
   if (plugin === undefined) {

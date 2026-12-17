@@ -11,5 +11,5 @@ export default defineConfig({
   base: process.env.VITE_BASE_PATH ?? "/Plane-crazy-multitool/",
   plugins: [react()],
   define: { __APP_VERSION__: JSON.stringify(appVersion) },
-  test: { environment: "node", include: ["src/**/*.test.ts"] },
+  test: { environment: "node", include: ["src/**/*.test.ts"], css: { include: [/container-fallback\.css/, /styles\.css/] } },
 });
