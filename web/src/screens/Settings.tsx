@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ACCENTS, THEMES, THEME_OPTIONS, type Accent, type ThemeName } from "../lib/theme";
-import { defaultSettings, ORIENTATIONS, setSettings, useApp, type ChartSize } from "../lib/store";
+import { defaultSettings, ORIENTATIONS, UI_SCALES, setSettings, useApp, type ChartSize } from "../lib/store";
 import { Button, Field, SectionTitle, Toggle } from "../components/ui";
 import { SHORTCUTS } from "../lib/keys";
 import { TOOLS } from "../lib/tools";
@@ -47,6 +47,13 @@ export function Settings() {
           <div className="segmented wrap">
             {ACCENTS.map((a, i) => <Button key={a} solid hue={i} selected={settings.accent === a} onClick={() => setSettings({ accent: a as Accent })}>{a}</Button>)}
           </div>
+          {phone && <>
+            <SectionTitle>INTERFACE SIZE</SectionTitle>
+            <div className="segmented">
+              {UI_SCALES.map(n => <Button key={n} solid hue={2} selected={settings.uiScale === n} onClick={() => setSettings({ uiScale: n })}>{n}%</Button>)}
+            </div>
+            <p className="hint">Makes buttons, numbers and text smaller or bigger together. 100% suits most phones.</p>
+          </>}
           <SectionTitle>FONT</SectionTitle>
           <Toggle on={settings.phoneFont} onChange={phoneFont => setSettings({ phoneFont })} name="Use the phone's own font" />
           <p className="hint">Off uses the font that comes with the app. On uses the font your phone normally shows.</p>

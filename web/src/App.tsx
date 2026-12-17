@@ -96,7 +96,7 @@ export function App() {
   const classes = ["app", phone || cramped ? "compact" : "", phone ? "phone" : "", phone ? shell.shape : "", app.settings.phoneFont ? "sysfont" : ""].filter(Boolean).join(" ");
   return (
     <ShellContext.Provider value={shell}>
-      <div className={classes}>
+      <div className={classes} style={{ "--ui": app.settings.uiScale / 100 } as React.CSSProperties}>
         {landscape && <BottomNav vertical />}
         {!phone && <Sidebar cramped={cramped} />}
         <div className="main">
