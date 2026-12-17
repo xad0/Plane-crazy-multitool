@@ -183,7 +183,8 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 .swatch-colours i + i { margin-left: -1px; }
 
 /* ── Workspace tiles ───────────────────────────────────────────────────── */
-.dock { height: 100%; overflow: auto; }
+.dock { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
+.dock-canvas { position: relative; flex: 1 1 0; min-height: 0; overflow: auto; }
 .dock-page { position: relative; }
 .tile.placed { position: absolute; transition: left .18s ease, top .18s ease, width .18s ease, height .18s ease; }
 .dragging .tile.placed:not(.lifted), .seam-active .tile.placed { transition-duration: .12s; }
@@ -333,7 +334,7 @@ body { overscroll-behavior: none; }
 .phone { -webkit-tap-highlight-color: transparent; user-select: none; }
 .phone input { user-select: text; }
 /* Tile borders are thin, so on a phone the touch area around them is bigger, and they show without a hover. */
-.phone .seam::before { content: ""; position: absolute; top: -12px; right: -12px; bottom: -12px; left: -12px; }
+.phone .seam::before { content: ""; position: absolute; top: -20px; right: -20px; bottom: -20px; left: -20px; }
 .phone .seam::after, .phone .seam:hover::after { opacity: 0; }
 .phone .seam:active::after { opacity: .55; }
 /* The browser's fullscreen is unreliable inside the Android app, and turning the phone sideways does the same job. */

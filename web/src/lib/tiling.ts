@@ -17,7 +17,7 @@ let compact = false;
 /** Switches the minimum tile dimensions between a computer window and a sideways phone. */
 export const setCompactTiling = (on: boolean) => { compact = on; };
 const AUTO_COLUMN = 370;
-const COMPACT_AUTO_COLUMN = 270;
+const COMPACT_AUTO_COLUMN = 250;
 /** How close to the screen's edge a drop spans the whole side. */
 const EDGE = 14;
 /** The share of a part that was never resized. */
@@ -218,7 +218,9 @@ function seamsOf(node: Node, area: Rect, leafHeight: number, path: number[], out
 
 /** The grid used until the user arranges something, as wide as the window allows. */
 export function automatic(order: number[], width: number): Node | null {
-  const fit = Math.max(1, Math.floor(width / (compact ? COMPACT_AUTO_COLUMN : AUTO_COLUMN)));
+  const desiredFit = Math.floor(width / (compact ? COMPACT_AUTO_COLUMN : AUTO_COLUMN));
+  const minimumFit = compact ? Math.floor((width - GAP) / (COMPACT_MIN_WIDTH + GAP)) : desiredFit;
+  const fit = Math.max(1, Math.min(desiredFit, minimumFit));
   // Four tiles look better as two by two than as three and one.
   const columns = order.length === 4 && fit >= 2 && !compact ? 2 : Math.max(1, Math.min(order.length, fit));
   const lines: Part[] = [];

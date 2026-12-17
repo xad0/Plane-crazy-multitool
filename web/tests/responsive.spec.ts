@@ -134,6 +134,69 @@ test.describe("responsive touch layouts", () => {
       }
     }
   });
+
+  test("auto-arranges tiles to the measured phone workspace size", async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.addInitScript(() => localStorage.setItem("pc-multitool.web.v2", JSON.stringify({
+      tiles: ["gear", "piston", "dyno"],
+      layout: "c(r(0,4),3)",
+    })));
+    await page.goto("/");
+    const tileRects = () => page.locator(".tile.placed").evaluateAll(tiles => tiles.map(tile => {
+      const { x, y, width } = tile.getBoundingClientRect();
+      return { x: Math.round(x), y: Math.round(y), width };
+    }));
+
+    await expect(page.locator(".app")).toHaveClass(/landscape/);
+    await expect(page.getByRole("button", { name: "Auto arrange" })).toBeVisible();
+    await expect.poll(async () => new Set((await tileRects()).map(rect => rect.x)).size).toBe(2);
+    await page.getByRole("button", { name: "Auto arrange" }).click();
+    await expect.poll(async () => new Set((await tileRects()).map(rect => rect.x)).size).toBe(3);
+
+    const tile = page.locator(".tile.placed").first();
+    await expect.poll(async () => Number((await tileRects())[0]?.width)).toBeGreaterThan(200);
+    const details = await tile.evaluate(element => {
+      const style = getComputedStyle(element.querySelector(".tile-body")!);
+      const controls = [...element.querySelectorAll<HTMLElement>(".tile-controls button")];
+      const seam = document.querySelector<HTMLElement>(".seam.across")!;
+      const grip = getComputedStyle(seam, "::before");
+      return {
+        padding: parseFloat(style.paddingLeft),
+        controlHeights: controls.map(control => control.getBoundingClientRect().height),
+        seamTouchWidth: seam.getBoundingClientRect().width + Math.abs(parseFloat(grip.left)) + Math.abs(parseFloat(grip.right)),
+      };
+    });
+    expect(details.padding).toBeLessThanOrEqual(6);
+    expect(details.controlHeights.every(height => height >= 36)).toBe(true);
+    expect(details.seamTouchWidth).toBeGreaterThanOrEqual(48);
+
+    await page.setViewportSize({ width: 480, height: 320 });
+    await expect.poll(async () => new Set((await tileRects()).map(rect => rect.x)).size).toBe(1);
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect.poll(async () => new Set((await tileRects()).map(rect => rect.x)).size).toBe(3);
+  });
+
+  test("keeps Home controls and navigation usable on a tight long phone", async ({ page }) => {
+    const portraitPhones = [{ width: 320, height: 780 }, { width: 407, height: 904 }];
+    await page.setViewportSize(portraitPhones[0]);
+    await page.goto("/");
+    for (const viewport of portraitPhones) {
+      await page.setViewportSize(viewport);
+      await expect(page.locator(".app")).toHaveClass(/phone.*portrait|portrait.*phone/);
+      await expect(page.locator(".deck")).toBeVisible();
+      await expect(page.locator(".bottom-nav:not(.vertical)")).toBeVisible();
+      await page.locator(".deck").evaluate(element => Promise.all(element.getAnimations().map(animation => animation.finished)));
+      const bounds = await page.evaluate(() => {
+        const deck = document.querySelector(".deck")!.getBoundingClientRect();
+        const body = document.querySelector(".deck-body")!.getBoundingClientRect();
+        const nav = document.querySelector(".bottom-nav:not(.vertical)")!.getBoundingClientRect();
+        return { deckRight: deck.right, bodyBottom: body.bottom, navTop: nav.top, viewportWidth: innerWidth };
+      });
+      expect(bounds.deckRight).toBeLessThanOrEqual(bounds.viewportWidth + 1);
+      expect(bounds.bodyBottom, JSON.stringify(bounds)).toBeLessThanOrEqual(bounds.navTop + 1);
+      await expectNoHorizontalOverflow(page, viewport.width);
+    }
+  });
 });
 
 test.describe("responsive desktop layouts", () => {

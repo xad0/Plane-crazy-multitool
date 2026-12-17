@@ -111,6 +111,8 @@ describe("tiling", () => {
     expect(tiles).toHaveLength(3);
     expect(tiles.every(([, rect]) => rect.width >= 240)).toBe(true);
     expect(fits(tree("r(0,1,2)"), 836)).toBe(true);
+    expect(write(automatic([0, 1, 2], 751)!)).toBe("c(r(0,1),2)");
+    expect(write(automatic([0, 1, 2], 752)!)).toBe("r(0,1,2)");
     expect(write(automatic([0, 1, 2, 3], 836)!)).toBe("c(r(0,1,2),3)");
     const rearranged = drag("c(r(0,1),2)", [0, 1, 2], [836, 406], 2, [400, 100], null);
     expect(rearranged && write(rearranged[0])).toBe("r(0,2,1)");
