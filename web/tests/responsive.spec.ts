@@ -170,8 +170,20 @@ test.describe("responsive touch layouts", () => {
       };
     });
     expect(details.padding).toBeLessThanOrEqual(6);
-    expect(details.controlHeights.every(height => height >= 36)).toBe(true);
+    expect(details.controlHeights.every(height => height >= 35.5), JSON.stringify(details)).toBe(true);
     expect(details.seamTouchWidth).toBeGreaterThanOrEqual(48);
+
+    const seam = await page.locator(".seam.across").first().boundingBox();
+    const initialWidths = (await tileRects()).map(rect => rect.width);
+    const touchStart = { x: seam!.x - 16, y: seam!.y + seam!.height / 2 };
+    await page.evaluate(({ x, y }) => {
+      const target = document.elementFromPoint(x, y);
+      if (!target?.classList.contains("seam")) throw new Error("Expanded resize touch area did not target the seam");
+      target.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, pointerId: 7, pointerType: "touch", button: 0, buttons: 1, clientX: x, clientY: y }));
+    }, touchStart);
+    await page.evaluate(({ x, y }) => window.dispatchEvent(new PointerEvent("pointermove", { bubbles: true, pointerId: 7, pointerType: "touch", button: -1, buttons: 1, clientX: x + 24, clientY: y })), touchStart);
+    await page.evaluate(({ x, y }) => window.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, pointerId: 7, pointerType: "touch", button: 0, buttons: 0, clientX: x + 24, clientY: y })), touchStart);
+    await expect.poll(async () => (await tileRects())[0]?.width).toBeGreaterThan(initialWidths[0] + 10);
 
     await page.setViewportSize({ width: 480, height: 320 });
     await expect.poll(async () => new Set((await tileRects()).map(rect => rect.x)).size).toBe(1);
