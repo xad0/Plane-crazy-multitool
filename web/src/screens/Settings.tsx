@@ -4,7 +4,8 @@ import { defaultSettings, ORIENTATIONS, setSettings, useApp, type ChartSize } fr
 import { Button, Field, SectionTitle, Toggle } from "../components/ui";
 import { SHORTCUTS } from "../lib/keys";
 import { TOOLS } from "../lib/tools";
-import { useShell } from "../lib/layout";
+import { isNative, useShell } from "../lib/layout";
+import { APP_VERSION, checkForUpdate, installUpdate, useUpdate } from "../lib/update";
 
 const columns: Array<[string, string]> = [["teeth", "Teeth"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["value", "Compressor value"], ["compressors", "Compressors"]];
 const fields: Array<[string, string]> = [["value", "Compressor value"], ["compressors", "Compressors"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["teeth", "Number of teeth"], ["warnings", "Warnings"]];
@@ -46,6 +47,10 @@ export function Settings() {
           <div className="segmented wrap">
             {ACCENTS.map((a, i) => <Button key={a} solid hue={i} selected={settings.accent === a} onClick={() => setSettings({ accent: a as Accent })}>{a}</Button>)}
           </div>
+          <SectionTitle>FONT</SectionTitle>
+          <Toggle on={settings.phoneFont} onChange={phoneFont => setSettings({ phoneFont })} name="Use the phone's own font" />
+          <p className="hint">Off uses the font that comes with the app. On uses the font your phone normally shows.</p>
+          {isNative() && <AppUpdates />}
           <SectionTitle>MOTION</SectionTitle>
           <Toggle on={settings.motion} onChange={motion => setSettings({ motion })} name="Animations and transitions" />
           <SectionTitle>3D PICTURES</SectionTitle>
@@ -100,3 +105,23 @@ export function Settings() {
 }
 
 const previewColour = (id: string, key: "bg" | "panel" | "text") => THEMES[id as ThemeName][key];
+
+function AppUpdates() {
+  const { settings } = useApp();
+  const update = useUpdate();
+  const text = update.status === "checking" ? "Checking..."
+    : update.status === "available" && update.update ? `Version ${update.update.version} is available.`
+    : update.status === "failed" ? "Could not reach GitHub. Check your connection and try again."
+    : update.status === "current" ? "You have the latest version." : "";
+  return (
+    <>
+      <SectionTitle>APP UPDATES</SectionTitle>
+      <Toggle on={settings.updateCheck} onChange={updateCheck => setSettings({ updateCheck })} name="Check for updates when the app opens" />
+      <div className="segmented">
+        <Button solid hue={1} onClick={() => void checkForUpdate(true)}>Check now</Button>
+        {update.status === "available" && <Button solid hue={2} onClick={installUpdate}>Download</Button>}
+      </div>
+      <p className="hint">Installed version {APP_VERSION}. {text} Android asks you to confirm the install, then keeps your saved data.</p>
+    </>
+  );
+}
