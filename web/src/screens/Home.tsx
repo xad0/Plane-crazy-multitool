@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { moveTile, openTool, setDeck, toggleTile, go, setLayout, toIndex, useApp } from "../lib/store";
 import { useShell } from "../lib/layout";
 import { Icon } from "../components/Icon";
+import { scrollsSideways, swipeDirection } from "../lib/swipe";
 import { arrange, current, drag, resize, seams, setCompactTiling, write, type Drop, type Rect } from "../lib/tiling";
 import { TOOLS, toolInfo, type ToolId } from "../lib/tools";
 import { Button, Toggle, tint } from "../components/ui";
@@ -61,6 +62,19 @@ function Deck() {
   const strip = useRef<HTMLDivElement>(null);
   // Keep the open chip in view, also after it moves or the strip was scrolled by hand.
   useEffect(() => { strip.current?.querySelector<HTMLElement>(".chip.selected")?.scrollIntoView({ inline: "center", block: "nearest" }); }, [active, tiles]);
+  const swipe = useRef<{ x: number; y: number; ok: boolean } | null>(null);
+  // Swipe sideways on a tool to move to the next or previous one. Charts, tables and the 3D picture keep their own drags.
+  const down = (e: React.TouchEvent<HTMLDivElement>) => {
+    const target = e.target as Element;
+    const ok = e.touches.length === 1 && !target.closest("input, textarea, .picture, .chart, [data-no-swipe]") && !scrollsSideways(target, e.currentTarget);
+    swipe.current = { x: e.touches[0].clientX, y: e.touches[0].clientY, ok };
+  };
+  const up = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = swipe.current; swipe.current = null;
+    if (!start?.ok) return;
+    const t = e.changedTouches[0], dir = swipeDirection(t.clientX - start.x, t.clientY - start.y), next = tiles[index + dir];
+    if (dir && next) setDeck(next);
+  };
   return (
     <div className="deck" style={tint(info.hue)}>
       <div className="deck-bar">
@@ -76,7 +90,7 @@ function Deck() {
           <button type="button" aria-label={`Move ${info.name} later`} disabled={index === tiles.length - 1} onClick={() => moveTile(active, 1)}>&gt;</button>
         </span>
       </div>
-      <div className="tile-body deck-body" role="tabpanel" key={active}><Tool /></div>
+      <div className="tile-body deck-body" role="tabpanel" key={active} onTouchStart={down} onTouchEnd={up} onTouchCancel={() => { swipe.current = null; }}><Tool /></div>
     </div>
   );
 }

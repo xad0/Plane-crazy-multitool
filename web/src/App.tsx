@@ -7,6 +7,7 @@ import { runSearch } from "./lib/search";
 import { action } from "./lib/keys";
 import { copy, defaultStatus, getState, go, openTool, pinLast, unpin, update, useApp, type Screen } from "./lib/store";
 import { isToolId, toolInfo } from "./lib/tools";
+import { useKeepAwake } from "./lib/touch";
 import { canUpdate, checkForUpdate } from "./lib/update";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { applyTheme } from "./lib/theme";
@@ -63,6 +64,7 @@ export function App() {
   // Layout effect so the CSS variables are set before any canvas reads them.
   useLayoutEffect(() => applyTheme(app.settings.theme, app.settings.accent, app.settings.motion), [app.settings.theme, app.settings.accent, app.settings.motion]);
   useEffect(() => { void lockScreen(app.settings.orientation); }, [app.settings.orientation]);
+  useKeepAwake(app.settings.keepAwake);
   useEffect(() => { if (canUpdate() && app.settings.updateCheck) void checkForUpdate(); }, [app.settings.updateCheck]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
