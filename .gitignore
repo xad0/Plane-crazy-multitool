@@ -4,6 +4,8 @@ PC-Gear-Calculator.exe
 dist/
 node_modules/
 *.tsbuildinfo
+web/test-results/
+web/playwright-report/
 
 # Go
 *.test

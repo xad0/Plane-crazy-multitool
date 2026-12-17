@@ -19,8 +19,8 @@
 * { box-sizing: border-box; }
 /* No double-tap zoom, so taps are not held back waiting to see whether a second one follows. */
 html { touch-action: manipulation; }
-html, body, #root { height: 100%; }
-body { margin: 0; min-width: 320px; background: var(--bg); overflow: hidden; }
+html, body, #root { width: 100%; height: 100%; min-width: 0; min-height: 0; }
+body { margin: 0; background: var(--bg); overflow: hidden; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--tint, var(--accent)); outline-offset: 1px; }
@@ -28,9 +28,9 @@ h1, h2, p { margin: 0; }
 hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: calc(100% - 20px); }
 
 /* ── Shell ─────────────────────────────────────────────────────────────── */
-.app { display: flex; height: 100dvh; }
-.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.content { flex: 1; min-height: 0; overflow: auto; border-top: 1px solid var(--border); }
+.app { display: flex; width: 100%; min-width: 0; min-height: 0; height: 100vh; height: 100dvh; overflow: hidden; }
+.main { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.content { flex: 1 1 0; min-width: 0; min-height: 0; overflow: auto; border-top: 1px solid var(--border); }
 .content > * { animation: appear var(--slow) cubic-bezier(.05, .9, .1, 1.05) both; }
 @keyframes appear { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 
@@ -80,7 +80,10 @@ hr { border: 0; border-top: 1px solid var(--border); margin: 6px 10px; width: ca
 }
 .btn.solid:hover:not(:disabled) { background: color-mix(in srgb, var(--tint) 30%, transparent); border-color: var(--tint); color: var(--tint); }
 .btn.solid:active:not(:disabled) { background: color-mix(in srgb, var(--tint) 45%, transparent); padding-top: 2px; }
-.btn.solid.selected { background: color-mix(in srgb, var(--tint) 90%, transparent); border-color: var(--tint); color: var(--bg); }
+.btn.solid.selected {
+  background: var(--tint); border-color: var(--tint); color: var(--bg);
+  background: color-mix(in srgb, var(--tint) 90%, transparent);
+}
 
 .segmented { display: flex; gap: 6px; }
 .segmented > .btn { flex: 1; }
@@ -324,6 +327,9 @@ body { overscroll-behavior: none; }
   padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
   padding-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left, 0px));
 }
+.app.phone.landscape .bottom-nav.vertical { flex: 0 0 auto; }
+.app.phone.portrait .main { flex: 1 1 0; min-height: 0; }
+.app.phone.portrait .bottom-nav:not(.vertical) { flex: 0 0 auto; }
 .phone { -webkit-tap-highlight-color: transparent; user-select: none; }
 .phone input { user-select: text; }
 /* Tile borders are thin, so on a phone the touch area around them is bigger, and they show without a hover. */
@@ -348,8 +354,7 @@ body { overscroll-behavior: none; }
 
 /* Portrait: content on top, the menu along the bottom. */
 .app.phone.portrait { flex-direction: column; }
-.app.phone.portrait .main { flex: 1 1 0; min-height: 0; }
-.bottom-nav { display: flex; flex: none; gap: 2px; padding: 4px; border-top: 1px solid var(--border); background: var(--surface); }
+.bottom-nav { display: flex; flex: 0 0 auto; gap: 2px; min-width: 0; padding: 4px; border-top: 1px solid var(--border); background: var(--surface); }
 .bottom-nav .tab {
   position: relative; flex: 1 1 0; min-width: 0; min-height: 46px; padding: 0 4px; border: 0; border-radius: var(--radius-lg);
   background: transparent; color: var(--muted); font-weight: 700; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
