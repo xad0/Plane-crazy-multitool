@@ -57,7 +57,7 @@ export default function Picture3D({ tool, spec, hue, caption, empty, onFail }: P
       renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
     } catch { onFail(); return; }
     renderer.outputColorSpace = LinearSRGBColorSpace;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.matchMedia?.("(pointer: coarse)").matches ? 1.5 : 2));  // a phone screen gains little from more
     renderer.domElement.className = "gl";
     box.appendChild(renderer.domElement);
 

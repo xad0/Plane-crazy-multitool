@@ -54,6 +54,12 @@ export function Settings() {
             </div>
             <p className="hint">Makes buttons, numbers and text smaller or bigger together. 100% suits most phones.</p>
           </>}
+          {phone && <>
+            <SectionTitle>TOUCH</SectionTitle>
+            <Toggle on={settings.haptics} onChange={haptics => setSettings({ haptics })} name="Vibrate briefly when a value is copied" />
+            <Toggle on={settings.keepAwake} onChange={keepAwake => setSettings({ keepAwake })} name="Keep the screen on while the app is open" />
+            <p className="hint">Tip: swipe left or right on a tool to move to the next one.</p>
+          </>}
           <SectionTitle>FONT</SectionTitle>
           <Toggle on={settings.phoneFont} onChange={phoneFont => setSettings({ phoneFont })} name="Use the phone's own font" />
           <p className="hint">Off uses the font that comes with the app. On uses the font your phone normally shows.</p>

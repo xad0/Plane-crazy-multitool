@@ -46,6 +46,7 @@ export function Field({ label, value, onChange, placeholder, disabled, step, min
     onChange(String(Math.max(min, Math.round((base + direction * step) * 1000) / 1000)));
   };
   const nudge = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") { e.currentTarget.blur(); return; }  // Done on the phone keyboard closes it
     if (!step || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
     e.preventDefault();
     move(e.key === "ArrowUp" ? 1 : -1);
@@ -59,7 +60,7 @@ export function Field({ label, value, onChange, placeholder, disabled, step, min
   };
   const input = (
     <input
-      id={id} name={name} value={value} disabled={disabled} placeholder={placeholder} inputMode="decimal" autoComplete="off" spellCheck={false}
+      id={id} name={name} value={value} disabled={disabled} placeholder={placeholder} inputMode="decimal" enterKeyHint="done" autoComplete="off" spellCheck={false}
       onChange={e => onChange(e.target.value)} onKeyDown={nudge} onFocus={focus}
       onPaste={onPaste ? e => onPaste(e.clipboardData.getData("text"), e) : undefined}
     />
