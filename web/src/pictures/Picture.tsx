@@ -28,7 +28,7 @@ export function Picture({ tool, spec, hue, caption, fallback }: Props) {
   const [open, setOpen] = useState(readOpen);
   if (!settings.pictures || failed || !canDraw3D()) return <div className="picture flat">{fallback}</div>;
   // A portrait phone has little height, so the picture folds away behind a button and only draws once opened.
-  const fold = phone && shape === "portrait";
+  const fold = phone && shape === "portrait" && window.innerWidth < 600;  // wide tablets have room for the picture
   const toggle = (next: boolean) => { setOpen(next); try { localStorage.setItem(OPEN_KEY, next ? "1" : "0"); } catch { /* storage can be unavailable */ } };
   if (fold && !open) return <button type="button" className="picture-fold" onClick={() => toggle(true)}>Show 3D view</button>;
   return (

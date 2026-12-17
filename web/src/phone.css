@@ -3,7 +3,8 @@
    which follows the screen: about 14px on a small phone up to 17px on a big one. */
 .app.phone {
   font-family: "Barlow Semi Condensed", Inter, ui-sans-serif, system-ui, sans-serif;
-  font-size: calc(clamp(13px, 3.4vmin, 15.5px) * var(--ui, 1));
+  /* 12px on a tiny phone, about 15px on a big phone, and on up to 21px for a tablet. */
+  font-size: calc(clamp(12px, 3.4vmin, min(21px, 15.5px + max(0px, 100vmin - 456px) * .012)) * var(--ui, 1));
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
 }
 /* "Use the phone's font" in Settings swaps the bundled font for whatever the phone uses. */
@@ -21,7 +22,7 @@
 .app.phone .searchbar input { width: 100%; height: 2.6em; font-size: 1em; }
 
 /* Update notice */
-.update-banner { flex: none; display: flex; align-items: center; gap: .5em; padding: .4em .7em; padding-top: calc(.4em + env(safe-area-inset-top, 0px)); background: color-mix(in srgb, var(--accent) 22%, var(--surface)); border-bottom: 1px solid var(--accent); font-weight: 700; }
+.update-banner { background: var(--surface); flex: none; display: flex; align-items: center; gap: .5em; padding: .4em .7em; padding-top: calc(.4em + env(safe-area-inset-top, 0px)); background: color-mix(in srgb, var(--accent) 22%, var(--surface)); border-bottom: 1px solid var(--accent); font-weight: 700; }
 .update-banner span { flex: 1; min-width: 0; }
 .update-banner button { min-height: 2.1em; padding: 0 .85em; border: 1px solid var(--accent); border-radius: 999px; background: transparent; color: var(--text); font-weight: 700; }
 .update-banner button.go { background: var(--accent); color: var(--bg); }
@@ -30,15 +31,15 @@
 .field-box { display: flex; gap: .3em; align-items: stretch; font-size: 1.3em; }
 .app.phone .field-box input { flex: 1; min-width: 0; height: 2em; text-align: center; font-size: 1em; font-weight: 700; font-variant-numeric: tabular-nums; }
 .app.phone .field .step { flex: none; width: 2.2em; height: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); color: var(--text); font-size: 1.1em; font-weight: 700; line-height: 1; }
-.app.phone .field .step:active { background: color-mix(in srgb, var(--tint, var(--accent)) 25%, var(--panel)); border-color: var(--tint, var(--accent)); }
+.app.phone .field .step:active { background: var(--border); background: color-mix(in srgb, var(--tint, var(--accent)) 25%, var(--panel)); border-color: var(--tint, var(--accent)); }
 .app.phone .field label { font-size: .87em; }
 
 /* The main answer is the biggest thing on a tool screen. */
-.app.phone .row { padding: .35em 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.app.phone .row { padding: .35em 0; border-bottom: 1px solid var(--border); border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent); }
 .app.phone .row:last-child { border-bottom: 0; }
 .app.phone .row strong { font-size: 1.15em; }
 .app.phone .row-label { font-size: .93em; }
-.app.phone .row.hero { flex-direction: column; align-items: flex-start; gap: 0; padding: .4em .7em .5em; margin-bottom: .3em; border: 1px solid color-mix(in srgb, var(--tint, var(--accent)) 45%, transparent); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--tint, var(--accent)) 10%, var(--surface)); }
+.app.phone .row.hero { border: 1px solid var(--border); background: var(--surface); flex-direction: column; align-items: flex-start; gap: 0; padding: .4em .7em .5em; margin-bottom: .3em; border: 1px solid color-mix(in srgb, var(--tint, var(--accent)) 45%, transparent); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--tint, var(--accent)) 10%, var(--surface)); }
 .app.phone .row.hero .row-label { color: var(--tint, var(--accent)); font-weight: 700; }
 .app.phone .row.hero strong { font-size: 2.1em; font-weight: 700; line-height: 1.05; text-align: left; color: var(--text); }
 .app.phone .row.hero strong .copyable { color: var(--text); }
@@ -72,3 +73,15 @@
 .app.phone.landscape .field-box input { height: 1.8em; }
 .app.phone.landscape .field .step { width: 2em; }
 .app.phone.landscape .btn, .app.phone.landscape .btn.solid { min-height: max(30px, 2.2em); }
+
+/* A tablet held upright: keep the content a readable width, centred, with the menu still full width. */
+.app.phone.portrait .main { width: 100%; max-width: 960px; margin: 0 auto; }
+.app.phone.portrait .topbar { border-left: 0; border-right: 0; }
+/* Tiny screens: let the strips scroll rather than squeeze. */
+@media (max-width: 340px) { .app.phone .chip { padding: 0 .55em; } .app.phone .topbar h1 { font-size: 1.2em; } }
+
+/* Two fields side by side (gear train, wheel): keep the steppers small so both fit. */
+.app.phone .field-pair .field-box { font-size: 1.05em; gap: .2em; }
+.app.phone .field-pair .field .step { width: 1.7em; }
+.app.phone .field-pair .field label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app.phone .tile-title { font-size: .95em; }
