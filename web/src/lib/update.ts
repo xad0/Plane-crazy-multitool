@@ -35,41 +35,23 @@ export function pickUpdate(releases: Release[], current: string): Update | undef
   return best;
 }
 
-export type UpdateStatus = "idle" | "checking" | "available" | "current" | "failed" | "downloading" | "ready" | "permission" | "error";
-export type UpdateState = { status: UpdateStatus; update?: Update; progress?: number; message?: string };
-
-/** What the Android side reports while it downloads and installs: progress (0-100), ready, permission, error. */
-export function applyNative(current: UpdateState, event: string, value: string): UpdateState {
-  switch (event) {
-    case "progress": return { ...current, status: "downloading", progress: Math.min(100, Math.max(0, Math.round(Number(value)) || 0)), message: undefined };
-    case "ready": return { ...current, status: "ready", progress: 100, message: undefined };
-    case "permission": return { ...current, status: "permission", message: undefined };
-    case "error": return { ...current, status: "error", message: value.trim() || "The update failed" };
-    default: return current;
-  }
-}
+export type UpdateStatus = "idle" | "checking" | "available" | "current" | "failed";
+export type UpdateState = { status: UpdateStatus; update?: Update };
 
 /** One line saying where the update stands, for the banner and Settings. */
 export function describeUpdate(s: UpdateState): string {
   switch (s.status) {
     case "checking": return "Checking...";
     case "available": return s.update ? `Version ${s.update.version} is available.` : "";
-    case "downloading": return `Downloading ${s.progress ?? 0}%`;
-    case "ready": return "Confirm the install on the screen that opened.";
-    case "permission": return "Allow installs from PC Multitool in the settings that opened, then tap Update again.";
-    case "error": return `${s.message ?? "The update failed"}.`;
     case "failed": return "Could not reach GitHub. Check your connection and try again.";
     case "current": return "You have the latest version.";
     default: return "";
   }
 }
 
-type NativeUpdater = { start(url: string): boolean; install(): boolean };
-const nativeUpdater = () => (window as unknown as { PCUpdater?: NativeUpdater }).PCUpdater;
 let state: UpdateState = { status: "idle" };
 const listeners = new Set<() => void>();
 const set = (next: UpdateState) => { state = next; listeners.forEach(l => l()); };
-if (typeof window !== "undefined") (window as unknown as { __pcUpdate?: (event: string, value: string) => void }).__pcUpdate = (event, value) => set(applyNative(state, event, value));
 const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 const write = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* storage may be blocked */ } };
 
@@ -77,7 +59,7 @@ export const useUpdate = () => useSyncExternalStore(cb => { listeners.add(cb); r
 
 /** Looks for a newer Android release. `manual` ignores the six-hour pause and a skipped version. */
 export async function checkForUpdate(manual = false): Promise<void> {
-  if (state.status === "checking" || state.status === "downloading" || state.status === "ready") return;
+  if (state.status === "checking") return;
   if (!manual && Date.now() - Number(read(CHECKED_KEY) ?? 0) < EVERY) return;
   set({ status: "checking" });
   try {
@@ -96,21 +78,9 @@ export function skipUpdate() {
   set({ status: "current" });
 }
 
-/**
- * Downloads the new version inside the app and opens Android's installer, which asks for one confirmation.
- * Without the native updater (older installs, a browser) it opens the APK download in the browser instead.
- */
+/** Opens the APK release download using Android's normal browser/download handling. */
 export function installUpdate() {
-  if (!state.update) return;
-  const bridge = nativeUpdater();
-  if (!bridge) { window.location.assign(state.update.url); return; }
-  set({ ...state, status: "downloading", progress: 0, message: undefined });
-  bridge.start(state.update.url);
-}
-
-/** Opens the installer again for a download that has finished. */
-export function reopenInstaller() {
-  if (!nativeUpdater()?.install()) installUpdate();
+  if (state.update) window.location.assign(state.update.url);
 }
 
 export const canUpdate = isNative;
