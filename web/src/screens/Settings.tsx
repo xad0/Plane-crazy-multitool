@@ -164,9 +164,9 @@ function AppUpdates() {
       <Toggle on={settings.updateCheck} onChange={updateCheck => setSettings({ updateCheck })} name="Check for updates when the app opens" />
       <div className="segmented">
         <Button solid hue={1} onClick={() => void checkForUpdate(true)} disabled={busy}>Check now</Button>
-        {update.update && update.status === "available" && <Button solid hue={2} onClick={installUpdate}>Download update</Button>}
+        {update.update && update.status === "available" && <Button solid hue={2} onClick={installUpdate}>Open release</Button>}
       </div>
-      <p className="hint">Installed version {APP_VERSION}. {text} Selecting Download update opens the APK download in your browser. Install the downloaded APK to update; your saved data should remain intact.</p>
+      <p className="hint">Installed version {APP_VERSION}. {text} Open release takes you to the newest Android release page in your browser. Download its APK and open it to install the update; your saved data should remain intact.</p>
     </>
   );
 }
