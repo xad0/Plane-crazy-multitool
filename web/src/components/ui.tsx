@@ -33,10 +33,10 @@ export function Toggle({ on, onChange, name, hue }: { on: boolean; onChange: (on
 
 type FieldProps = {
   label: string; value: string; onChange: (value: string) => void; placeholder?: string; disabled?: boolean;
-  step?: number; min?: number; onPaste?: (text: string, event: React.ClipboardEvent<HTMLInputElement>) => void; name?: string;
+  step?: number; min?: number; plain?: boolean; onPaste?: (text: string, event: React.ClipboardEvent<HTMLInputElement>) => void; name?: string;
 };
 /** A text input drawn as a flat field. Up and Down arrows step a whole number. */
-export function Field({ label, value, onChange, placeholder, disabled, step, min = 0, onPaste, name }: FieldProps) {
+export function Field({ label, value, onChange, placeholder, disabled, step, min = 0, plain, onPaste, name }: FieldProps) {
   const id = useId();
   const { phone } = useShell();
   const move = (direction: 1 | -1) => {
@@ -66,7 +66,8 @@ export function Field({ label, value, onChange, placeholder, disabled, step, min
     />
   );
   // On a phone, a whole-number field gets big minus and plus buttons so most edits need no keyboard.
-  const stepper = phone && step && !disabled;
+  // `plain` keeps a numbered field a plain text box on a phone (the arrow keys still step it).
+  const stepper = phone && step && !disabled && !plain;
   return (
     <div className={`field${stepper ? " stepped" : ""}`}>
       <label htmlFor={id}>{label}</label>

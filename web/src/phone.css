@@ -97,3 +97,8 @@
 .app.phone .field-pair .field .step { width: 1.7em; }
 .app.phone .field-pair .field label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app.phone .tile-title { font-size: .95em; }
+
+/* Reference range (From / to): plain text boxes that fit beside the title. */
+.app.phone .reference-range { flex: none; gap: .5em; font-size: 1em; }
+.app.phone .reference-range .field label { font-size: .9em; }
+.app.phone .reference-range .field input { width: 3.4em; height: 2.2em; font-size: 1em; font-weight: 700; }

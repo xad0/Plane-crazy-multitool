@@ -218,7 +218,7 @@ test.describe("responsive touch layouts", () => {
     await page.goto("/");
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     const version = page.locator(".settings-version");
-    await expect(version).toHaveText("2.4.0");
+    await expect(version).toHaveText("2.4.1");
     expect(await version.evaluate(element => element.nextElementSibling === null)).toBe(true);
   });
 

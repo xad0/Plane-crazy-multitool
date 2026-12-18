@@ -3,7 +3,7 @@ import { restoreTools } from "./persist";
 import type { ToolStates } from "./store";
 
 const base: ToolStates = {
-  gear: { size: "0.5", teeth: "12", compressors: "1", auto: true, min: "4", max: "20" },
+  gear: { size: "0.5", teeth: "12", compressors: "1", auto: true, min: "4", max: "20", smallMin: "3", smallMax: "20" },
   crank: { layout: "Inline", cylinders: "6" },
   wheel: { size: "10" },
   dyno: { rows: [{ sps: "", torque: "" }], mode: "bhp-rpm", kept: [] },
