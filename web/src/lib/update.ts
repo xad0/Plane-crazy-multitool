@@ -12,7 +12,7 @@ export type Update = { version: string; url: string };
 
 export function parseVersion(text: string): number[] | null {
   const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(text.trim());
-  return match ? [Number(match[1]), Number(match[2]), Number(match[3])];
+  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
 }
 
 export function isNewer(candidate: string, current: string): boolean {
