@@ -251,6 +251,17 @@ test.describe("responsive touch layouts", () => {
       const search = page.getByRole("button", { name: "Search", exact: true });
       const field = page.getByRole("textbox", { name: "Quick search" });
       await expect(search).toBeVisible();
+      const bounds = await search.boundingBox();
+      expect(bounds).not.toBeNull();
+      expect(bounds!.x).toBeGreaterThanOrEqual(0);
+      expect(bounds!.y).toBeGreaterThanOrEqual(0);
+      expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(viewport.width);
+      expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height);
+      if (viewport.width > viewport.height) {
+        const header = page.locator(".tile-head").first();
+        await expect(header).toBeVisible();
+        expect((await header.boundingBox())!.height).toBeLessThanOrEqual(30);
+      }
       await expect(field).toBeHidden();
       await search.click();
       await expect(field).toBeFocused();

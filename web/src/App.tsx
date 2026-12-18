@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { BottomNav } from "./components/BottomNav";
+import { Icon } from "./components/Icon";
 import { Sidebar } from "./components/Sidebar";
 import { Button } from "./components/ui";
 import { lockScreen, ShellContext, useKeyboardOpen, useShellState } from "./lib/layout";
@@ -105,10 +106,15 @@ export function App() {
   return (
     <ShellContext.Provider value={shell}>
       <div className={classes} style={{ "--ui": app.settings.uiScale / 100 } as React.CSSProperties}>
-        {landscape && <BottomNav vertical onSearch={app.settings.quickSearch ? () => setSheet(v => !v) : undefined} searchOpen={sheet} />}
+        {landscape && <BottomNav vertical />}
         {!phone && <Sidebar cramped={cramped} />}
         <div className="main">
           <UpdateBanner />
+          {landscape && app.settings.quickSearch && <div className="landscape-tools">
+            <button type="button" className={`landscape-search${sheet ? " on" : ""}`} aria-expanded={sheet} aria-controls="quick-search-panel" onClick={() => setSheet(v => !v)}>
+              <Icon name="search" size={17} /> Search
+            </button>
+          </div>}
           {portrait && (
             <header className="topbar" style={{ "--tint": `var(--hue-${hue})` } as React.CSSProperties}>
               {app.screen !== "home" && <button type="button" className="topbar-back" aria-label="Back to Tools" onClick={() => go("home")}>&lsaquo;</button>}

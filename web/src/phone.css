@@ -76,6 +76,9 @@
 /* Landscape is short, so the same design is a little tighter. */
 .app.phone.landscape .bottom-nav.vertical { width: 4.3em; }
 .app.phone.landscape .bottom-nav.vertical .tab { min-height: 3.2em; font-size: .8em; padding: 0 2px; }
+.landscape-tools { flex: none; display: flex; align-items: center; padding: 3px 8px; background: var(--surface); }
+.landscape-search { display: inline-flex; align-items: center; gap: 5px; min-height: 28px; padding: 2px 9px; border: 1px solid var(--border); border-radius: 999px; background: var(--panel); color: var(--text); font-size: 13px; font-weight: 700; }
+.landscape-search.on { border-color: var(--accent); color: var(--accent); }
 .app.phone.landscape .statusbar { left: 4.8em; }
 .app.phone.landscape .searchbar input { min-height: 36px; height: 36px; font-size: 14px; }
 .app.phone.landscape .row.hero strong { font-size: 1.7em; }
@@ -83,7 +86,8 @@
 .app.phone.landscape .field .step { width: 2em; }
 .app.phone.landscape .btn, .app.phone.landscape .btn.solid { min-height: max(30px, 2.2em); }
 .app.phone.landscape .tile-body { padding: 5px; }
-.app.phone.landscape .tile-controls button { min-width: 36px; min-height: 36px; }
+.app.phone.landscape .tile-head .tile-title { padding: 3px 8px; }
+.app.phone.landscape .tile-controls button { min-width: 27px; min-height: 27px; }
 .app.phone.landscape .tile-controls button:last-child { margin-left: 4px; }
 .app.phone.landscape .tile .section-title, .app.phone.landscape .tile .field label { font-size: .88em; }
 .app.phone.landscape .tile .btn, .app.phone.landscape .tile .btn.solid { min-height: max(34px, 2.4em); padding-inline: .5em; }
@@ -101,6 +105,9 @@
 .app.phone .field-pair .field .step { width: 1.7em; }
 .app.phone .field-pair .field label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .app.phone .tile-title { font-size: .95em; }
+.app.phone .deck-bar { padding-top: 3px; }
+.app.phone .deck-bar .chip, .app.phone .deck-controls button { min-height: 30px; }
+.app.phone .deck-bar .chips, .app.phone .deck-controls { padding-bottom: 3px; }
 
 /* Reference range (From / to): plain text boxes that fit beside the title. */
 .app.phone .reference-range { flex: none; gap: .5em; font-size: 1em; }

@@ -17,13 +17,10 @@ const NARROW: Tab[] = [
 ];
 
 /** The phone's main navigation: along the bottom in portrait, down the side in landscape. A single tool counts as part of Tools. */
-export function BottomNav({ vertical = false, onSearch, searchOpen = false }: { vertical?: boolean; onSearch?: () => void; searchOpen?: boolean }) {
+export function BottomNav({ vertical = false }: { vertical?: boolean }) {
   const { screen, editing } = useApp();
   return (
     <nav className={`bottom-nav${vertical ? " vertical" : ""}`} aria-label="Main">
-      {onSearch && <button type="button" className={`tab${searchOpen ? " selected" : ""}`} aria-expanded={searchOpen} aria-controls="quick-search-panel" onClick={onSearch}>
-        <Icon name="search" size={22} /><span>Search</span>
-      </button>}
       {(vertical ? WIDE : NARROW).map(tab => {
         const onTools = screen === "tools" || screen === "tool";
         const selected = vertical
