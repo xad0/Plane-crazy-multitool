@@ -5,7 +5,7 @@ import { Button, Field, SectionTitle, Toggle } from "../components/ui";
 import { SHORTCUTS } from "../lib/keys";
 import { TOOLS } from "../lib/tools";
 import { isNative, useShell, webViewVersion } from "../lib/layout";
-import { APP_VERSION, checkForUpdate, installUpdate, useUpdate } from "../lib/update";
+import { APP_VERSION, checkForUpdate, describeUpdate, installUpdate, reopenInstaller, useUpdate } from "../lib/update";
 
 const columns: Array<[string, string]> = [["teeth", "Teeth"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["value", "Compressor value"], ["compressors", "Compressors"]];
 const fields: Array<[string, string]> = [["value", "Compressor value"], ["compressors", "Compressors"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["teeth", "Number of teeth"], ["warnings", "Warnings"]];
@@ -156,19 +156,18 @@ const previewColour = (id: string, key: "bg" | "panel" | "text") => THEMES[id as
 function AppUpdates() {
   const { settings } = useApp();
   const update = useUpdate();
-  const text = update.status === "checking" ? "Checking..."
-    : update.status === "available" && update.update ? `Version ${update.update.version} is available.`
-    : update.status === "failed" ? "Could not reach GitHub. Check your connection and try again."
-    : update.status === "current" ? "You have the latest version." : "";
+  const text = describeUpdate(update);
+  const busy = update.status === "downloading" || update.status === "checking";
   return (
     <>
       <SectionTitle>APP UPDATES</SectionTitle>
       <Toggle on={settings.updateCheck} onChange={updateCheck => setSettings({ updateCheck })} name="Check for updates when the app opens" />
       <div className="segmented">
-        <Button solid hue={1} onClick={() => void checkForUpdate(true)}>Check now</Button>
-        {update.status === "available" && <Button solid hue={2} onClick={installUpdate}>Download</Button>}
+        <Button solid hue={1} onClick={() => void checkForUpdate(true)} disabled={busy}>Check now</Button>
+        {update.update && ["available", "permission", "error"].includes(update.status) && <Button solid hue={2} onClick={installUpdate}>Update now</Button>}
+        {update.status === "ready" && <Button solid hue={2} onClick={reopenInstaller}>Install</Button>}
       </div>
-      <p className="hint">Installed version {APP_VERSION}. {text} Android asks you to confirm the install, then keeps your saved data.</p>
+      <p className="hint">Installed version {APP_VERSION}. {text} The app downloads the update itself, then Android asks you to confirm the install and keeps your saved data.</p>
     </>
   );
 }

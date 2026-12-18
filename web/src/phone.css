@@ -24,7 +24,9 @@
 
 /* Update notice */
 .update-banner { background: var(--surface); flex: none; display: flex; align-items: center; gap: .5em; padding: .4em .7em; background: color-mix(in srgb, var(--accent) 22%, var(--surface)); border-bottom: 1px solid var(--accent); font-weight: 700; }
+.update-banner { position: relative; }
 .update-banner span { flex: 1; min-width: 0; }
+.update-banner .bar { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--accent); transition: width .2s; }
 .update-banner button { min-height: 2.1em; padding: 0 .85em; border: 1px solid var(--accent); border-radius: 999px; background: transparent; color: var(--text); font-weight: 700; }
 .update-banner button.go { background: var(--accent); color: var(--bg); }
 
