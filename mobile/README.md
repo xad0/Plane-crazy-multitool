@@ -23,7 +23,7 @@ cd android && ./gradlew assembleRelease
 
 ## In-app update checks
 
-The app checks this repository's `android-v*` releases. When an update is available, selecting **Download update** opens the APK release URL through Android's normal browser/download handling. The downloaded APK must then be opened and its installation confirmed. The app does not download or install APKs itself and does not request package-install permission.
+The app checks this repository's `android-v*` releases. When an update is available, selecting **Open release** opens the newest Android release page in the browser. Download the APK from that page and open it to install; Android handles installation and confirmation. The app does not download or install APKs itself and does not request package-install permission.
 
 ## Signing
 
