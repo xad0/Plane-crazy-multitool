@@ -7,12 +7,12 @@ const TAG = "android-v";
 const EVERY = 6 * 60 * 60 * 1000;
 const CHECKED_KEY = "pc-multitool.web.update-checked", SKIPPED_KEY = "pc-multitool.web.update-skipped";
 
-export type Release = { tag_name: string; draft?: boolean; assets?: Array<{ name: string; browser_download_url: string }> };
+export type Release = { tag_name: string; html_url?: string; draft?: boolean; assets?: Array<{ name: string; browser_download_url: string }> };
 export type Update = { version: string; url: string };
 
 export function parseVersion(text: string): number[] | null {
   const match = /^v?(\d+)\.(\d+)\.(\d+)$/.exec(text.trim());
-  return match ? [Number(match[1]), Number(match[2]), Number(match[3])] : null;
+  return match ? [Number(match[1]), Number(match[2]), Number(match[3])];
 }
 
 export function isNewer(candidate: string, current: string): boolean {
@@ -22,15 +22,15 @@ export function isNewer(candidate: string, current: string): boolean {
   return false;
 }
 
-/** The newest Android release that has an APK and is newer than `current`, or undefined. */
+/** The newest Android release page newer than `current`, provided it has an APK. */
 export function pickUpdate(releases: Release[], current: string): Update | undefined {
   let best: Update | undefined;
   for (const release of releases) {
-    if (release.draft || !release.tag_name.startsWith(TAG)) continue;
+    if (release.draft || !release.tag_name.startsWith(TAG) || !release.html_url) continue;
     const version = release.tag_name.slice(TAG.length);
     const apk = release.assets?.find(a => a.name.toLowerCase().endsWith(".apk"));
     if (!apk || !isNewer(version, current) || (best && !isNewer(version, best.version))) continue;
-    best = { version, url: apk.browser_download_url };
+    best = { version, url: release.html_url };
   }
   return best;
 }
@@ -78,7 +78,7 @@ export function skipUpdate() {
   set({ status: "current" });
 }
 
-/** Opens the APK release download using Android's normal browser/download handling. */
+/** Opens the newest Android release page in the browser. */
 export function installUpdate() {
   if (state.update) window.location.assign(state.update.url);
 }
