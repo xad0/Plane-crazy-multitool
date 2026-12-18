@@ -1,6 +1,6 @@
 # PC Multitool for Android
 
-The web app (`../web`) in an Android shell made with [Capacitor](https://capacitorjs.com). The shell adds only two native things: the screen lock used by **Settings → Screen layout**, and the in-app updater (`native/Updater.java`, exposed to the web app as `window.PCUpdater`). Every other change to the web app reaches the phone too.
+The web app (`../web`) in an Android shell made with [Capacitor](https://capacitorjs.com). The shell adds only one native feature: the screen lock used by **Settings → Screen layout**. Every other change to the web app reaches the phone too.
 
 Nothing generated is kept in git. The workflow `.github/workflows/android.yml` builds the web app, creates the Android project with `npx cap add android`, runs `scripts/prepare.py` (version, signing, icons, splash) and builds the APK.
 
@@ -21,9 +21,9 @@ export KEYSTORE_FILE=… KEYSTORE_PASSWORD=… KEY_ALIAS=… KEY_PASSWORD=…
 cd android && ./gradlew assembleRelease
 ```
 
-## In-app updater
+## In-app update checks
 
-The app checks this repository's `android-v*` releases, downloads the APK itself (only from this repository's release URLs), shows progress and opens Android's installer, which asks for one confirmation. The first time, Android sends the user to a settings page to allow installs from the app. Installs older than 2.4.0 have no native updater, so their first update goes through the browser.
+The app checks this repository's `android-v*` releases. When an update is available, selecting **Download update** opens the APK release URL through Android's normal browser/download handling. The downloaded APK must then be opened and its installation confirmed. The app does not download or install APKs itself and does not request package-install permission.
 
 ## Signing
 
