@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export type IconName =
-  | "home" | "edit" | "tools" | "builds" | "settings" | "collapse" | "expand" | "star"
+  | "home" | "edit" | "tools" | "builds" | "settings" | "collapse" | "expand" | "star" | "search"
   | "gear" | "crank" | "wheel" | "dyno" | "piston" | "train" | "reverse";
 
 // Drawn on a 24-unit grid with a round 1.8 stroke, so they take the text colour and the selected tint.
@@ -14,6 +14,7 @@ const shapes: Record<IconName, ReactNode> = {
   collapse: <path d="M15 6l-6 6 6 6" />,
   expand: <path d="M9 6l6 6-6 6" />,
   star: <path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z" />,
+  search: <><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5L21 21" /></>,
   gear: <><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2.2" /><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5M5.3 5.3l2.5 2.5M16.2 16.2l2.5 2.5M18.7 5.3l-2.5 2.5M7.8 16.2l-2.5 2.5" /></>,
   crank: <path d="M3 14h4V8h4v8h4V8h4v6h2" />,
   wheel: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2" /><path d="M12 3v7M12 14v7M3 12h7M14 12h7" /></>,

@@ -20,6 +20,10 @@
 .topbar-search:active { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .search-sheet { display: none; flex: none; padding: .5em .6em .3em; border-bottom: 1px solid var(--border); background: var(--surface); }
 .search-sheet.open { display: block; }
+.app.phone .search-sheet .searchbar { display: flex; align-items: center; gap: .4em; padding: 0; }
+.app.phone .search-sheet .searchbar input { flex: 1; min-width: 0; }
+.search-close { flex: none; border: 0; border-radius: var(--radius); background: transparent; color: var(--muted); font-size: 1.4em; padding: 0 .4em; }
+.search-close:active { background: var(--panel); color: var(--text); }
 .app.phone .searchbar input { width: 100%; min-height: 44px; height: 2.6em; font-size: 16px; }
 
 /* Update notice */

@@ -225,12 +225,14 @@ test.describe("responsive touch layouts", () => {
   test("lets Settings hide and restore Quick search", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await page.goto("/");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.getByRole("textbox", { name: "Quick search" })).toBeVisible();
+    await page.getByRole("button", { name: "Close search" }).click();
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     const toggle = page.getByRole("switch", { name: "Show quick search bar" });
     await expect(toggle).toHaveAttribute("aria-checked", "true");
     await toggle.click();
-    await expect(page.getByRole("textbox", { name: "Quick search" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Search", exact: true })).toBeHidden();
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("pc-multitool.web.v2") ?? "{}").settings.quickSearch)).toBe(false);
     await page.setViewportSize({ width: 393, height: 873 });
     await expect(page.getByRole("button", { name: "Search", exact: true })).toBeHidden();
@@ -239,6 +241,24 @@ test.describe("responsive touch layouts", () => {
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.getByRole("textbox", { name: "Quick search" })).toBeVisible();
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("pc-multitool.web.v2") ?? "{}").settings.quickSearch)).toBe(true);
+  });
+
+  test("opens the full search field from a compact button in both phone orientations", async ({ page }) => {
+    await page.setViewportSize({ width: 393, height: 873 });
+    await page.goto("/");
+    for (const viewport of [{ width: 393, height: 873 }, { width: 844, height: 390 }]) {
+      await page.setViewportSize(viewport);
+      const search = page.getByRole("button", { name: "Search", exact: true });
+      const field = page.getByRole("textbox", { name: "Quick search" });
+      await expect(search).toBeVisible();
+      await expect(field).toBeHidden();
+      await search.click();
+      await expect(field).toBeFocused();
+      await expect(search).toHaveAttribute("aria-expanded", "true");
+      await page.getByRole("button", { name: "Close search" }).click();
+      await expect(field).toBeHidden();
+      await expectNoHorizontalOverflow(page, viewport.width);
+    }
   });
 
   test("organizes settings into keyboard-navigable phone tabs", async ({ page }) => {
