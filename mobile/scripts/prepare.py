@@ -37,7 +37,7 @@ def patch_gradle() -> None:
     text, n2 = re.subn(r'versionName\s*=?\s*"[^"]*"', f'versionName "{name}"', text, count=1)
     if not (n1 and n2):
         fail("could not find versionCode and versionName in app/build.gradle")
-    signing = ```    signingConfigs {
+    signing = '''    signingConfigs {
         release {
             storeFile file(System.getenv("KEYSTORE_FILE"))
             storePassword System.getenv("KEYSTORE_PASSWORD")
@@ -45,7 +45,7 @@ def patch_gradle() -> None:
             keyPassword System.getenv("KEY_PASSWORD")
         }
     }
-    buildTypes {```
+    buildTypes {'''
     text, n3 = re.subn(r"    buildTypes \{", lambda _: signing, text, count=1)
     # No shrinking: the app is small, and shrinking can break the web view bridge.
     text, n4 = re.subn(r"minifyEnabled true", "minifyEnabled false\n            signingConfig signingConfigs.release", text, count=1)
@@ -58,7 +58,7 @@ def manifest() -> None:
     path = APP / "src" / "main" / "AndroidManifest.xml"
     text = path.read_text()
     if "windowSoftInputMode" not in text:
-        text, count = re.subn(r"<activity\\b", '<activity\n            android:windowSoftInputMode="adjustResize"', text, count=1)
+        text, count = re.subn(r"<activity\b", '<activity\n            android:windowSoftInputMode="adjustResize"', text, count=1)
         if not count:
             fail("could not find the activity in AndroidManifest.xml")
     path.write_text(text)
