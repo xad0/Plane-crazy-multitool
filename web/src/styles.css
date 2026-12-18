@@ -413,3 +413,10 @@ body { overscroll-behavior: none; }
 .bottom-nav .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
 .bottom-nav.vertical .tab { min-height: 54px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Shown by ErrorBoundary when the app crashes. */
+.crash { max-width: 28rem; margin: 0 auto; padding: 24px 16px; color: var(--text); }
+.crash h1 { margin: 0 0 8px; font-size: 1.4rem; }
+.crash p { margin: 0 0 16px; color: var(--muted, var(--text)); line-height: 1.4; }
+.crash-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.crash button { min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-weight: 700; }
