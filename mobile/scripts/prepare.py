@@ -2,7 +2,7 @@
 """Turns the freshly generated Capacitor Android project into the PC Multitool app.
 
 Run from mobile/ after `npx cap add android`. It sets the version from package.json, signs the release build,
-sets the keyboard behaviour, adds the in-app updater (native/*.java), makes the launcher icons from the web app's icon and replaces Capacitor's splash picture with a plain one.
+sets the keyboard behaviour, makes the launcher icons from the web app's icon and replaces Capacitor's splash picture with a plain one.
 Needs Pillow (`pip install pillow`).
 """
 import json
@@ -37,7 +37,7 @@ def patch_gradle() -> None:
     text, n2 = re.subn(r'versionName\s*=?\s*"[^"]*"', f'versionName "{name}"', text, count=1)
     if not (n1 and n2):
         fail("could not find versionCode and versionName in app/build.gradle")
-    signing = '''    signingConfigs {
+    signing = ```    signingConfigs {
         release {
             storeFile file(System.getenv("KEYSTORE_FILE"))
             storePassword System.getenv("KEYSTORE_PASSWORD")
@@ -45,7 +45,7 @@ def patch_gradle() -> None:
             keyPassword System.getenv("KEY_PASSWORD")
         }
     }
-    buildTypes {'''
+    buildTypes {```
     text, n3 = re.subn(r"    buildTypes \{", lambda _: signing, text, count=1)
     # No shrinking: the app is small, and shrinking can break the web view bridge.
     text, n4 = re.subn(r"minifyEnabled true", "minifyEnabled false\n            signingConfig signingConfigs.release", text, count=1)
@@ -58,29 +58,10 @@ def manifest() -> None:
     path = APP / "src" / "main" / "AndroidManifest.xml"
     text = path.read_text()
     if "windowSoftInputMode" not in text:
-        text, count = re.subn(r"<activity\b", '<activity\n            android:windowSoftInputMode="adjustResize"', text, count=1)
+        text, count = re.subn(r"<activity\\b", '<activity\n            android:windowSoftInputMode="adjustResize"', text, count=1)
         if not count:
             fail("could not find the activity in AndroidManifest.xml")
-    # The in-app updater hands a downloaded APK to Android's installer, which needs this permission.
-    if "REQUEST_INSTALL_PACKAGES" not in text:
-        text, count = re.subn(r"</manifest>", '    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>', text, count=1)
-        if not count:
-            fail("could not find </manifest> in AndroidManifest.xml")
     path.write_text(text)
-
-def native_code() -> None:
-    # Replaces MainActivity (pins the web view's text zoom so the phone's font size doesn't enlarge the app, and
-    # gives the web app window.PCUpdater) and adds the Updater class next to it.
-    found = list((APP / "src" / "main" / "java").rglob("MainActivity.java"))
-    if len(found) != 1:
-        fail("could not find MainActivity.java")
-    folder = found[0].parent
-    package = re.search(r"^package\s+([\w.]+);", found[0].read_text(), re.M)
-    if not package:
-        fail("could not read the package of MainActivity.java")
-    for name in ("MainActivity.java", "Updater.java"):
-        source = (ROOT / "native" / name).read_text()
-        (folder / name).write_text(source.replace("__PACKAGE__", package.group(1)))
 
 def icons() -> None:
     if not ICON.exists():
@@ -112,7 +93,6 @@ if __name__ == "__main__":
         fail("run `npx cap add android` first")
     patch_gradle()
     manifest()
-    native_code()
     icons()
     splash()
     print(f"prepared android app {version()[0]}")
