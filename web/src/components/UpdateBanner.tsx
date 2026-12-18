@@ -8,7 +8,7 @@ export function UpdateBanner() {
   return (
     <div className="update-banner" role="status">
       <span>{describeUpdate(state)}</span>
-      <button type="button" className="go" onClick={installUpdate}>Download update</button>
+      <button type="button" className="go" onClick={installUpdate}>View release</button>
       <button type="button" onClick={skipUpdate}>Later</button>
     </div>
   );
