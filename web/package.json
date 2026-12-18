@@ -12,18 +12,18 @@
   },
   "dependencies": {
     "@fontsource/barlow-semi-condensed": "^5.3.1",
-    "@vitejs/plugin-react": "latest",
-    "react": "latest",
-    "react-dom": "latest",
+    "@vitejs/plugin-react": "^6.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "three": "^0.170.0",
-    "vite": "latest"
+    "vite": "^8.4.4"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
+    "@playwright/test": "^1.66.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "@types/three": "^0.170.0",
-    "typescript": "latest",
-    "vitest": "latest"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }

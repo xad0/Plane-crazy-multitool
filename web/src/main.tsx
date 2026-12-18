@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { installContainerFallback } from "./lib/containers";
 import { isNative } from "./lib/layout";
 import "@fontsource/barlow-semi-condensed/latin-500.css";
@@ -13,7 +14,7 @@ import "./compat.css";
 installContainerFallback();
 
 createRoot(document.getElementById("root")!).render(
-  <StrictMode><App /></StrictMode>,
+  <StrictMode><ErrorBoundary><App /></ErrorBoundary></StrictMode>,
 );
 
 // Offline support for the installed web app. The Android app already ships its files, so it skips this.
