@@ -129,7 +129,7 @@ jobs:
 
           **Install:** download \`PC-Multitool-Android-v$VERSION.apk\` on your phone and open it. Android asks once to allow installs from your browser or file manager.
           Later versions install over this one and keep your saved builds, as long as they come from this release page.
-          From version 2.4.0 the app can download and install new versions itself (Settings → App updates).
+          New versions are downloaded through the browser from Settings → App updates.
 
           Needs Android 8 or newer. The desktop app stays the main edition: this release is not marked as the latest one, so the desktop updater ignores it.
           NOTES
