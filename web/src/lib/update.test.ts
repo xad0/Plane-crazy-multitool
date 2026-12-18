@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyNative, describeUpdate, isNewer, parseVersion, pickUpdate, type Release } from "./update";
+import { describeUpdate, isNewer, parseVersion, pickUpdate, type Release } from "./update";
 
 const apk = (v: string) => [{ name: `PC-Multitool-Android-v${v}.apk`, browser_download_url: `https://example.test/${v}.apk` }];
 const rel = (v: string, extra: Partial<Release> = {}): Release => ({ tag_name: `android-v${v}`, assets: apk(v), ...extra });
@@ -33,25 +33,13 @@ describe("pickUpdate", () => {
   });
 });
 
-describe("native updater events", () => {
-  const base = { status: "available" as const, update: { version: "2.4.0", url: "https://example.test/a.apk" } };
-  it("shows download progress and keeps the update", () => {
-    const s = applyNative(base, "progress", "42");
-    expect(s).toMatchObject({ status: "downloading", progress: 42, update: base.update });
-    expect(describeUpdate(s)).toBe("Downloading 42%");
+describe("update status text", () => {
+  it("describes the available version", () => {
+    expect(describeUpdate({ status: "available", update: { version: "2.5.0", url: "https://example.test/app.apk" } })).toBe("Version 2.5.0 is available.");
   });
-  it("keeps progress between 0 and 100", () => {
-    expect(applyNative(base, "progress", "250").progress).toBe(100);
-    expect(applyNative(base, "progress", "nope").progress).toBe(0);
-  });
-  it("moves to ready, permission and error", () => {
-    expect(applyNative(base, "ready", "").status).toBe("ready");
-    expect(applyNative(base, "permission", "").status).toBe("permission");
-    const failed = applyNative(base, "error", "Download failed");
-    expect(failed).toMatchObject({ status: "error", message: "Download failed" });
-    expect(describeUpdate(failed)).toBe("Download failed.");
-  });
-  it("ignores events it does not know", () => {
-    expect(applyNative(base, "mystery", "1")).toBe(base);
+  it("describes checking, current and failed states", () => {
+    expect(describeUpdate({ status: "checking" })).toBe("Checking...");
+    expect(describeUpdate({ status: "current" })).toBe("You have the latest version.");
+    expect(describeUpdate({ status: "failed" })).toContain("Could not reach GitHub");
   });
 });
