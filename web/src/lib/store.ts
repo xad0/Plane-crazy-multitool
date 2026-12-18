@@ -32,7 +32,7 @@ export const defaultSettings: Settings = {
 export type DynoRow = { sps: string; torque: string };
 export type DynoRun = { name: string; rows: DynoRow[] };
 export type ToolStates = {
-  gear:    { size: GearSize; teeth: string; compressors: string; auto: boolean; min: string; max: string };
+  gear:    { size: GearSize; teeth: string; compressors: string; auto: boolean; min: string; max: string; smallMin: string; smallMax: string };
   crank:   { layout: CrankLayout; cylinders: string };
   wheel:   { size: string };
   dyno:    { rows: DynoRow[]; mode: DynoGraphMode; kept: DynoRun[] };
@@ -42,7 +42,7 @@ export type ToolStates = {
 };
 const blankRows = (): DynoRow[] => Array.from({ length: 5 }, () => ({ sps: "", torque: "" }));
 const defaultTools = (settings: Settings): ToolStates => ({
-  gear:    { size: "0.5", teeth: "12", compressors: "1", auto: true, min: String(settings.referenceMin), max: String(settings.referenceMax) },
+  gear:    { size: "0.5", teeth: "12", compressors: "1", auto: true, min: String(settings.referenceMin), max: String(settings.referenceMax), smallMin: "3", smallMax: "20" },
   crank:   { layout: "Inline", cylinders: "6" },
   wheel:   { size: "10" },
   dyno:    { rows: blankRows(), mode: "bhp-rpm", kept: [] },

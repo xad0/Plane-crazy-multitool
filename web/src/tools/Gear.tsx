@@ -46,13 +46,19 @@ function SmallGear({ size }: { size: SmallGearSize }) {
   const [s, patch] = useTool("gear");
   const teeth = parseNumber(s.teeth), max = smallGearMax[size];
   const result = calculateSmallGear(size, teeth);
-  const rows = Array.from({ length: max - 2 }, (_, i) => ({ teeth: i + 3, ...calculateSmallGear(size, i + 3)! }));
+  // The same From / to boxes as the 0.5 gear, kept in their own fields so switching size doesn't change either range.
+  const lo = Math.min(max, Math.max(3, Math.round(parseNumber(s.smallMin)) || 3));
+  const hi = Math.max(lo, Math.min(max, Math.round(parseNumber(s.smallMax)) || max));
+  const rows = Array.from({ length: hi - lo + 1 }, (_, i) => ({ teeth: lo + i, ...calculateSmallGear(size, lo + i)! }));
 
   return (
     <div className={`tool-body gear-body${settings.referenceEnabled ? "" : " no-reference"}${settings.showDrawing ? "" : " no-drawing"}`}>
       {settings.referenceEnabled && (
         <section className="pane reference">
-          <SectionTitle hue={1}>REFERENCE {size}</SectionTitle>
+          <SectionTitle hue={1} right={<span className="reference-range">
+            <Field label="From" value={s.smallMin} onChange={v => patch({ smallMin: v })} step={1} min={3} plain />
+            <Field label="to" value={s.smallMax} onChange={v => patch({ smallMax: v })} step={1} min={3} plain />
+          </span>}>REFERENCE {size}</SectionTitle>
           <div className="table-scroll">
             <table className="reference-table">
               <thead><tr>
@@ -115,8 +121,8 @@ function StandardGear() {
       {settings.referenceEnabled && (
         <section className="pane reference">
           <SectionTitle hue={1} right={<span className="reference-range">
-            <Field label="From" value={s.min} onChange={v => patch({ min: v })} step={1} min={3} />
-            <Field label="to" value={s.max} onChange={v => patch({ max: v })} step={1} min={3} />
+            <Field label="From" value={s.min} onChange={v => patch({ min: v })} step={1} min={3} plain />
+            <Field label="to" value={s.max} onChange={v => patch({ max: v })} step={1} min={3} plain />
           </span>}>REFERENCE</SectionTitle>
           <div className="table-scroll">
             <table className="reference-table">
