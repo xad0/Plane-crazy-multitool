@@ -17,10 +17,15 @@ const NARROW: Tab[] = [
 ];
 
 /** The phone's main navigation: along the bottom in portrait, down the side in landscape. A single tool counts as part of Tools. */
-export function BottomNav({ vertical = false }: { vertical?: boolean }) {
+export function BottomNav({ vertical = false, search }: { vertical?: boolean; /** Landscape keeps Search in the rail, so the screen keeps its height. */ search?: { open: boolean; toggle: () => void } }) {
   const { screen, editing } = useApp();
   return (
     <nav className={`bottom-nav${vertical ? " vertical" : ""}`} aria-label="Main">
+      {vertical && search && (
+        <button type="button" className={`tab${search.open ? " selected" : ""}`} aria-expanded={search.open} aria-controls="quick-search-panel" onClick={search.toggle}>
+          <Icon name="search" size={22} /><span>Search</span>
+        </button>
+      )}
       {(vertical ? WIDE : NARROW).map(tab => {
         const onTools = screen === "tools" || screen === "tool";
         const selected = vertical
