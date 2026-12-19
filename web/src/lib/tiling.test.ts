@@ -103,6 +103,21 @@ describe("tiling", () => {
     expect(automatic([], 900)).toBeNull();
   });
 
+  it("gives bigger text roomier tiles: fewer columns and taller minimums", () => {
+    setCompactTiling(true, 1);
+    expect(write(automatic([0, 1, 2, 3], 1196)!)).toBe("r(0,1,2,3)");
+    const [, usual] = current("", [0, 1], 900)!;
+    setCompactTiling(true, 1.4);
+    expect(write(automatic([0, 1, 2, 3], 1196)!)).toBe("c(r(0,1,2),3)");
+    expect(write(automatic([0, 1, 2, 3], 1000)!)).toBe("c(r(0,1),r(2,3))");
+    expect(current("", [0, 1], 900)![1]).toBeGreaterThan(usual);
+    expect(fits(tree("r(0,1,2,3)"), 1196)).toBe(false);
+    setCompactTiling(true, 0.8); // never smaller than the usual phone sizes
+    expect(fits(tree("r(0,1,2)"), 836)).toBe(true);
+    setCompactTiling(false, 2); // a computer ignores the scale
+    expect(fits(tree("r(0,1,2)"), 836)).toBe(false);
+  });
+
   it("uses compact widths for free three-column phone layouts", () => {
     setCompactTiling(true);
     const phone = automatic([0, 1, 2], 836)!;

@@ -53,6 +53,12 @@ function measure(): Measure {
   return { ...settled, portrait: settled.height > settled.width, touch };
 }
 
+/** How much bigger than a usual phone (14px) the interface text is right now, from the settled window and the Interface size setting. */
+export function textScale(uiScale: number): number {
+  const short = settled ? Math.min(settled.width, settled.height) : Math.min(window.innerWidth, window.innerHeight);
+  return baseFontPx(short) * (uiScale / 100) / 14;
+}
+
 /** Publishes the base text size (from the settled window) so the keyboard cannot resize the interface. */
 function publishBase() {
   if (settled) document.documentElement.style.setProperty("--base", `${baseFontPx(Math.min(settled.width, settled.height)).toFixed(2)}px`);

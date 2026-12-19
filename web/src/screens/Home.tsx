@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { moveTile, openTool, setDeck, toggleTile, go, setLayout, toIndex, useApp } from "../lib/store";
-import { useShell } from "../lib/layout";
+import { textScale, useShell } from "../lib/layout";
 import { Icon } from "../components/Icon";
 import { scrollsSideways, swipeDirection } from "../lib/swipe";
 import { arrange, current, drag, resize, seams, setCompactTiling, write, type Drop, type Rect } from "../lib/tiling";
@@ -199,8 +199,8 @@ function Dock() {
 
 /** Portrait phones get the one-tool deck. Everything wider, a phone held sideways included, gets tiles you drag and resize. */
 export function Home() {
-  const { tiles, editing } = useApp(), { phone, shape } = useShell();
-  setCompactTiling(phone);
+  const { tiles, editing, settings } = useApp(), { phone, shape } = useShell();
+  setCompactTiling(phone, textScale(settings.uiScale));
   if (editing || tiles.length === 0) return <Picker />;
   return phone && shape === "portrait" ? <Deck /> : <Dock />;
 }
