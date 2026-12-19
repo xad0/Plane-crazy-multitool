@@ -4,7 +4,7 @@
 .app.phone {
   font-family: "Barlow Semi Condensed", Inter, ui-sans-serif, system-ui, sans-serif;
   /* 12px on a tiny phone, about 15px on a big phone, and on up to 21px for a tablet. */
-  font-size: calc(clamp(12px, 3.4vmin, min(21px, 15.5px + max(0px, 100vmin - 456px) * .012)) * var(--ui, 1));
+  font-size: calc(var(--base, clamp(12px, 3.4vmin, min(21px, 15.5px + max(0px, 100vmin - 456px) * .012))) * var(--ui, 1));
   -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
 }
 /* "Use the phone's font" in Settings swaps the bundled font for whatever the phone uses. */
