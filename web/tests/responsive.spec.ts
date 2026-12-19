@@ -250,12 +250,55 @@ test.describe("responsive touch layouts", () => {
     expect(box.pane).toBeLessThanOrEqual(box.button + 2);
   });
 
+  test("switches are full-width rows with a finger-sized target", async ({ page }) => {
+    for (const viewport of [{ width: 360, height: 780 }, { width: 780, height: 360 }]) {
+      await page.setViewportSize(viewport);
+      await page.goto("/");
+      await page.getByRole("button", { name: viewport.width < viewport.height ? "Choose which tools Home shows" : "Edit", exact: true }).click();
+      const toggles = page.locator(".picker-grid .toggle");
+      await expect(toggles.first()).toBeVisible();
+      const sizes = await toggles.evaluateAll(list => list.map(el => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height }; }));
+      expect(sizes.every(size => size.h >= 47.5), JSON.stringify(sizes)).toBe(true);
+      expect(Math.min(...sizes.map(size => size.w))).toBeGreaterThan(viewport.width / 2 - 60);
+      await expectNoHorizontalOverflow(page, viewport.width);
+    }
+  });
+
+  test("holding plus keeps stepping and a tap steps once", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto("/");
+    const cylinders = page.getByRole("textbox", { name: "Cylinders" });
+    const start = Number(await cylinders.inputValue());
+    await page.getByRole("button", { name: "Increase Cylinders" }).click();
+    await expect(cylinders).toHaveValue(String(start + 1));
+    const plus = page.getByRole("button", { name: "Increase Cylinders" });
+    const box = (await plus.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(1000);
+    await page.mouse.up();
+    expect(Number(await cylinders.inputValue())).toBeGreaterThan(start + 4);
+    const after = await cylinders.inputValue();
+    await page.waitForTimeout(300);
+    await expect(cylinders).toHaveValue(after);
+  });
+
+  test("portrait does not repeat the screen name under the top bar", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    const box = await page.locator(".page-title.title-dup").first().boundingBox();
+    expect(box!.height).toBeLessThanOrEqual(2);
+    await page.setViewportSize({ width: 780, height: 360 });
+    await expect.poll(async () => (await page.locator(".page-title.title-dup").first().boundingBox())!.height).toBeGreaterThan(10);
+  });
+
   test("shows the release version as the last item in Settings", async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 873 });
     await page.goto("/");
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     const version = page.locator(".settings-version");
-    await expect(version).toHaveText("2.5.2");
+    await expect(version).toHaveText("2.5.3");
     expect(await version.evaluate(element => element.nextElementSibling === null)).toBe(true);
   });
 

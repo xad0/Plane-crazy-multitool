@@ -8,7 +8,7 @@ export function Builds() {
   const [name, setName] = useState(""), [sure, setSure] = useState<number | null>(null);
   return (
     <div className="page builds">
-      <h1 className="page-title">Saved builds</h1>
+      <h1 className="page-title title-dup">Saved builds</h1>
       <p className="hint">Saves the current tool inputs and dyno data; the same name replaces. Compare draws a saved run behind the current one on the dyno.</p>
       <form className="build-save" onSubmit={e => { e.preventDefault(); if (saveBuild(name)) setName(""); }}>
         <label className="field"><span>Build name</span>
