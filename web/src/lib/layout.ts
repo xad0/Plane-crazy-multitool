@@ -27,13 +27,35 @@ const bridge = (): Bridge | undefined => (window as unknown as { Capacitor?: Bri
 /** True inside the Android app. */
 export const isNative = () => Boolean(bridge()?.isNativePlatform?.());
 
+export type Size = { width: number; height: number };
+
+/**
+ * The window size the layout should use. While a field is being typed in, a window that got shorter with the same width is the
+ * on-screen keyboard, so the last size is kept; any other change (rotation, split screen, a folded or unfolded phone) is real.
+ */
+export function settleSize(prev: Size | undefined, now: Size, typing: boolean): Size {
+  if (prev && typing && now.width === prev.width && now.height < prev.height) return prev;
+  return now;
+}
+
+/** The base text size in px for a screen whose shorter side is `shortSide` px: 12px on a tiny phone up to 21px on a tablet. */
+export function baseFontPx(shortSide: number): number {
+  return Math.max(12, Math.min(0.034 * shortSide, Math.min(21, 15.5 + Math.max(0, shortSide - 456) * 0.012)));
+}
+
+const isTyping = () => document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement;
+let settled: Size | undefined;
+
 function measure(): Measure {
-  if (isNative()) {
-    // The keyboard shrinks the web view, so a phone with the keyboard open would look like a different shape. The screen does not change.
-    const portrait = window.screen.orientation?.type?.startsWith("portrait");
-    return { width: window.screen.width || window.innerWidth, height: window.screen.height || window.innerHeight, portrait, touch: true };
-  }
-  return { width: window.innerWidth, height: window.innerHeight, touch: window.matchMedia?.("(pointer: coarse)").matches };
+  // The window, not the screen, so split screen, foldables and freeform windows get the layout that fits them.
+  settled = settleSize(settled, { width: window.innerWidth, height: window.innerHeight }, isTyping());
+  const touch = isNative() || Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+  return { ...settled, portrait: settled.height > settled.width, touch };
+}
+
+/** Publishes the base text size (from the settled window) so the keyboard cannot resize the interface. */
+function publishBase() {
+  if (settled) document.documentElement.style.setProperty("--base", `${baseFontPx(Math.min(settled.width, settled.height)).toFixed(2)}px`);
 }
 
 const same = (a: Shell, b: Shell) => a.phone === b.phone && a.shape === b.shape;
@@ -42,7 +64,7 @@ const same = (a: Shell, b: Shell) => a.phone === b.phone && a.shape === b.shape;
 export function useShellState(preference: Orientation): Shell {
   const [shell, setShell] = useState(() => shellFor(measure(), preference));
   useEffect(() => {
-    const sync = () => setShell(old => { const next = shellFor(measure(), preference); return same(old, next) ? old : next; });
+    const sync = () => { const next = shellFor(measure(), preference); publishBase(); setShell(old => same(old, next) ? old : next); };
     sync();
     window.addEventListener("resize", sync);
     window.addEventListener("orientationchange", sync);

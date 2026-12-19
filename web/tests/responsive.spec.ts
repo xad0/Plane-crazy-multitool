@@ -213,12 +213,25 @@ test.describe("responsive touch layouts", () => {
     }
   });
 
+  test("keeps the shape and text size when the keyboard opens in landscape", async ({ page }) => {
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.goto("/");
+    const size = () => page.locator(".app").evaluate(element => getComputedStyle(element).fontSize);
+    const before = await size();
+    await page.getByRole("textbox", { name: "Cylinders" }).focus();
+    await page.setViewportSize({ width: 844, height: 200 });
+    await expect(page.locator(".app")).toHaveClass(/landscape/);
+    expect(await size()).toBe(before);
+    await page.setViewportSize({ width: 422, height: 700 });
+    await expect.poll(size).not.toBe(before);
+  });
+
   test("shows the release version as the last item in Settings", async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 873 });
     await page.goto("/");
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     const version = page.locator(".settings-version");
-    await expect(version).toHaveText("2.4.2");
+    await expect(version).toHaveText("2.5.1");
     expect(await version.evaluate(element => element.nextElementSibling === null)).toBe(true);
   });
 
