@@ -106,15 +106,10 @@ export function App() {
   return (
     <ShellContext.Provider value={shell}>
       <div className={classes} style={{ "--ui": app.settings.uiScale / 100 } as React.CSSProperties}>
-        {landscape && <BottomNav vertical />}
+        {landscape && <BottomNav vertical search={app.settings.quickSearch ? { open: sheet, toggle: () => setSheet(v => !v) } : undefined} />}
         {!phone && <Sidebar cramped={cramped} />}
         <div className="main">
           <UpdateBanner />
-          {landscape && app.settings.quickSearch && <div className="landscape-tools">
-            <button type="button" className={`landscape-search${sheet ? " on" : ""}`} aria-expanded={sheet} aria-controls="quick-search-panel" onClick={() => setSheet(v => !v)}>
-              <Icon name="search" size={17} /> Search
-            </button>
-          </div>}
           {portrait && (
             <header className="topbar" style={{ "--tint": `var(--hue-${hue})` } as React.CSSProperties}>
               {app.screen !== "home" && <button type="button" className="topbar-back" aria-label="Back to Tools" onClick={() => go("home")}>&lsaquo;</button>}

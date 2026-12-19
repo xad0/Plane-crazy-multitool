@@ -226,12 +226,36 @@ test.describe("responsive touch layouts", () => {
     await expect.poll(size).not.toBe(before);
   });
 
+  test("keeps Search in the landscape rail so the screen keeps its height", async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 360 });
+    await page.goto("/");
+    const search = page.locator(".bottom-nav.vertical").getByRole("button", { name: "Search", exact: true });
+    await expect(search).toBeVisible();
+    await expect(page.locator(".landscape-tools")).toHaveCount(0);
+    const top = await page.locator(".tile.placed").first().evaluate(element => element.getBoundingClientRect().top);
+    expect(top).toBeLessThan(20);
+    await search.click();
+    await expect(page.getByRole("textbox", { name: "Quick search" })).toBeVisible();
+    const rail = await page.locator(".bottom-nav.vertical").evaluate(element => ({ scrollHeight: element.scrollHeight, clientHeight: element.clientHeight }));
+    expect(rail.scrollHeight).toBeLessThanOrEqual(rail.clientHeight + 1);
+  });
+
+  test("folded 3D view is one comfortable button, not an empty box", async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto("/");
+    const fold = page.getByRole("button", { name: "Show 3D view" });
+    await expect(fold).toBeVisible();
+    const box = await fold.evaluate(element => ({ button: element.getBoundingClientRect().height, pane: element.parentElement!.getBoundingClientRect().height }));
+    expect(box.button).toBeGreaterThanOrEqual(44);
+    expect(box.pane).toBeLessThanOrEqual(box.button + 2);
+  });
+
   test("shows the release version as the last item in Settings", async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 873 });
     await page.goto("/");
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     const version = page.locator(".settings-version");
-    await expect(version).toHaveText("2.5.1");
+    await expect(version).toHaveText("2.5.2");
     expect(await version.evaluate(element => element.nextElementSibling === null)).toBe(true);
   });
 
