@@ -34,7 +34,7 @@ export function Settings() {
   const clampRange = (min: number, max: number) => setSettings({ referenceMin: Math.max(3, min), referenceMax: Math.max(Math.max(3, min), Math.min(202, max)) });
   return (
     <div className="page settings">
-      <h1 className="page-title">Settings</h1>
+      <h1 className="page-title title-dup">Settings</h1>
       <div className="settings-tabs" role="tablist" aria-label="Settings sections" onKeyDown={changeTabByKey}>
         {shown.map(([key, label], index) => <button
           key={key} ref={node => { tabRefs.current[index] = node; }} type="button" role="tab"

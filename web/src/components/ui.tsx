@@ -1,4 +1,4 @@
-import { useId, useRef, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { useShell } from "../lib/layout";
 import { copy, pinLast } from "../lib/store";
 
@@ -45,6 +45,26 @@ export function Field({ label, value, onChange, placeholder, disabled, step, min
     const base = Number.isFinite(current) && value.trim() !== "" ? current : min;
     onChange(String(Math.max(min, Math.round((base + direction * step) * 1000) / 1000)));
   };
+  // Holding a + or - button keeps stepping, so going from 4 to 40 teeth is one long press, not 36 taps.
+  const latest = useRef(move);
+  latest.current = move;
+  const hold = useRef<{ delay?: number; tick?: number; fired: boolean }>({ fired: false });
+  const stop = () => { window.clearTimeout(hold.current.delay); window.clearInterval(hold.current.tick); };
+  useEffect(() => stop, []);
+  const press = (direction: 1 | -1) => ({
+    onPointerDown: () => {
+      stop();
+      hold.current.fired = false;
+      hold.current.delay = window.setTimeout(() => {
+        hold.current.fired = true;
+        latest.current(direction);
+        hold.current.tick = window.setInterval(() => latest.current(direction), 80);
+      }, 420);
+    },
+    onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop,
+    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
+    onClick: () => { if (hold.current.fired) { hold.current.fired = false; return; } move(direction); },
+  });
   const nudge = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") { e.currentTarget.blur(); return; }  // Done on the phone keyboard closes it
     if (!step || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
@@ -73,9 +93,9 @@ export function Field({ label, value, onChange, placeholder, disabled, step, min
       <label htmlFor={id}>{label}</label>
       {stepper
         ? <div className="field-box">
-            <button type="button" className="step" aria-label={`Decrease ${label}`} onClick={() => move(-1)}>&minus;</button>
+            <button type="button" className="step" aria-label={`Decrease ${label}`} {...press(-1)}>&minus;</button>
             {input}
-            <button type="button" className="step" aria-label={`Increase ${label}`} onClick={() => move(1)}>+</button>
+            <button type="button" className="step" aria-label={`Increase ${label}`} {...press(1)}>+</button>
           </div>
         : input}
     </div>

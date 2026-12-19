@@ -6,7 +6,7 @@ import { tint } from "../components/ui";
 export function ToolsMenu() {
   return (
     <div className="page">
-      <h1 className="page-title">Tools</h1>
+      <h1 className="page-title title-dup">Tools</h1>
       <div className="menu-grid">
         {TOOLS.map(t => (
           <button key={t.id} type="button" className="menu-card" style={tint(t.hue)} onClick={() => openTool(t.id)}>
