@@ -14,8 +14,14 @@ const COMPACT_MIN_WIDTH = 240;
 const COMPACT_MIN_HEIGHT = 200;
 const COMPACT_AUTO_MIN_HEIGHT = 280;
 let compact = false;
-/** Switches the minimum tile dimensions between a computer window and a sideways phone. */
-export const setCompactTiling = (on: boolean) => { compact = on; };
+let scale = 1;
+/**
+ * Switches the minimum tile dimensions between a computer window and a sideways phone. On a phone, `textScale` (1 at the
+ * usual phone text size, more on a tablet or with a bigger Interface size) makes tiles wider and taller in step with
+ * their text, so big text gets fewer, roomier columns instead of cramped ones.
+ */
+export const setCompactTiling = (on: boolean, textScale = 1) => { compact = on; scale = on ? Math.max(1, textScale) : 1; };
+const px = (value: number) => Math.round(value * scale);
 const AUTO_COLUMN = 370;
 const COMPACT_AUTO_COLUMN = 250;
 /** How close to the screen's edge a drop spans the whole side. */
@@ -166,7 +172,7 @@ export function dropped(node: Node, tool: number, drop: Drop): Node {
 }
 
 function smallest(node: Node, leafHeight: number): [number, number] {
-  if (isLeaf(node)) return [compact ? COMPACT_MIN_WIDTH : MIN_WIDTH, leafHeight];
+  if (isLeaf(node)) return [compact ? px(COMPACT_MIN_WIDTH) : MIN_WIDTH, leafHeight];
   let w = 0, h = 0;
   for (const p of node.children) {
     const [cw, ch] = smallest(p.node, leafHeight);
@@ -218,8 +224,8 @@ function seamsOf(node: Node, area: Rect, leafHeight: number, path: number[], out
 
 /** The grid used until the user arranges something, as wide as the window allows. */
 export function automatic(order: number[], width: number): Node | null {
-  const desiredFit = Math.floor(width / (compact ? COMPACT_AUTO_COLUMN : AUTO_COLUMN));
-  const minimumFit = compact ? Math.floor((width - GAP) / (COMPACT_MIN_WIDTH + GAP)) : desiredFit;
+  const desiredFit = Math.floor(width / (compact ? px(COMPACT_AUTO_COLUMN) : AUTO_COLUMN));
+  const minimumFit = compact ? Math.floor((width - GAP) / (px(COMPACT_MIN_WIDTH) + GAP)) : desiredFit;
   const fit = Math.max(1, Math.min(desiredFit, minimumFit));
   // Four tiles look better as two by two than as three and one.
   const columns = order.length === 4 && fit >= 2 && !compact ? 2 : Math.max(1, Math.min(order.length, fit));
@@ -234,10 +240,10 @@ export function current(layout: string, order: number[], width: number): [Node, 
   const tree = read(layout);
   if (tree) {
     const mine = [...leaves(tree)].sort((a, b) => a - b), open = [...order].sort((a, b) => a - b);
-    if (mine.length === open.length && mine.every((t, i) => t === open[i]) && fits(tree, width)) return [tree, compact ? COMPACT_MIN_HEIGHT : MIN_HEIGHT];
+    if (mine.length === open.length && mine.every((t, i) => t === open[i]) && fits(tree, width)) return [tree, compact ? px(COMPACT_MIN_HEIGHT) : MIN_HEIGHT];
   }
   const auto = automatic(order, width);
-  return auto ? [auto, compact ? COMPACT_AUTO_MIN_HEIGHT : AUTO_MIN_HEIGHT] : null;
+  return auto ? [auto, compact ? px(COMPACT_AUTO_MIN_HEIGHT) : AUTO_MIN_HEIGHT] : null;
 }
 
 const inside = (width: number, page: number): Rect => ({ x: GAP, y: GAP, width: width - 2 * GAP, height: page - 2 * GAP });

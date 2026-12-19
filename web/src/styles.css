@@ -420,3 +420,9 @@ body { overscroll-behavior: none; }
 .crash p { margin: 0 0 16px; color: var(--muted, var(--text)); line-height: 1.4; }
 .crash-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .crash button { min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); color: var(--text); font: inherit; font-weight: 700; }
+
+/* A tablet held upright: the 3D picture beside the numbers gets a sensible height instead of stretching to the whole page. */
+@media (min-width: 600px) { /* where the picture is shown beside the numbers instead of folded away */
+  .app.phone.portrait .tool-body.split { align-items: start; }
+  .app.phone.portrait .tool-body.split > .pane.drawing { align-self: start; position: sticky; top: 0; height: min(560px, 62vh); }
+}

@@ -293,12 +293,28 @@ test.describe("responsive touch layouts", () => {
     await expect.poll(async () => (await page.locator(".page-title.title-dup").first().boundingBox())!.height).toBeGreaterThan(10);
   });
 
+  test("big screens get roomier tiles and the tablet picture keeps a sensible height", async ({ page }) => {
+    const widths = async () => page.locator(".tile.placed").evaluateAll(tiles => tiles.map(tile => Math.round(tile.getBoundingClientRect().width)));
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+    await expect(page.locator(".tile.placed").first()).toBeVisible();
+    const wide = await widths();
+    expect(Math.min(...wide), JSON.stringify(wide)).toBeGreaterThanOrEqual(330);
+    await page.setViewportSize({ width: 800, height: 1280 });
+    await page.goto("/");
+    await page.getByRole("tab", { name: "Gear train" }).click();
+    const picture = await page.locator(".pane.drawing").first().evaluate(element => element.getBoundingClientRect().height);
+    expect(picture).toBeLessThanOrEqual(800);
+    expect(picture).toBeGreaterThan(300);
+    await expectNoHorizontalOverflow(page, 800);
+  });
+
   test("shows the release version as the last item in Settings", async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 873 });
     await page.goto("/");
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     const version = page.locator(".settings-version");
-    await expect(version).toHaveText("2.5.3");
+    await expect(version).toHaveText("2.5.4");
     expect(await version.evaluate(element => element.nextElementSibling === null)).toBe(true);
   });
 
