@@ -309,12 +309,30 @@ test.describe("responsive touch layouts", () => {
     await expectNoHorizontalOverflow(page, 800);
   });
 
+  test("Lite performance folds pictures and drops effects; Full brings them back", async ({ page }) => {
+    await page.setViewportSize({ width: 780, height: 360 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "lite", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-lite", "1");
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "off");
+    await page.getByRole("button", { name: "Home", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Show 3D view" }).first()).toBeVisible();
+    await expect(page.locator(".picture-canvas")).toHaveCount(0);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await page.getByRole("button", { name: "full", exact: true }).click();
+    await expect(page.locator("html")).not.toHaveAttribute("data-lite", "1");
+    await expect(page.locator("html")).toHaveAttribute("data-motion", "on");
+    await page.getByRole("button", { name: "Home", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Show 3D view" })).toHaveCount(0);
+  });
+
   test("shows the release version as the last item in Settings", async ({ page }) => {
     await page.setViewportSize({ width: 393, height: 873 });
     await page.goto("/");
     await page.getByRole("button", { name: "Settings", exact: true }).click();
     const version = page.locator(".settings-version");
-    await expect(version).toHaveText("2.5.4");
+    await expect(version).toHaveText("2.5.5");
     expect(await version.evaluate(element => element.nextElementSibling === null)).toBe(true);
   });
 

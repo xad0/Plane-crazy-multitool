@@ -1,6 +1,7 @@
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { useShell } from "../lib/layout";
 import { useApp } from "../lib/store";
+import { isLite } from "../lib/perf";
 import type { ToolId } from "../lib/tools";
 import type { PictureSpec } from "./scenes";
 
@@ -28,13 +29,15 @@ export function Picture({ tool, spec, hue, caption, fallback }: Props) {
   const [open, setOpen] = useState(readOpen);
   if (!settings.pictures || failed || !canDraw3D()) return <div className="picture flat">{fallback}</div>;
   // A portrait phone has little height, so the picture folds away behind a button and only draws once opened.
-  const fold = phone && shape === "portrait" && window.innerWidth < 600;  // wide tablets have room for the picture
+  const lite = phone && isLite(settings.performance, true);
+  // Lite folds the picture on every phone shape, so a slow phone does not load 3D until asked.
+  const fold = lite || (phone && shape === "portrait" && window.innerWidth < 600);  // wide tablets have room for the picture
   const toggle = (next: boolean) => { setOpen(next); try { localStorage.setItem(OPEN_KEY, next ? "1" : "0"); } catch { /* storage can be unavailable */ } };
   if (fold && !open) return <button type="button" className="picture-fold" onClick={() => toggle(true)}>Show 3D view</button>;
   return (
     <>
       <Suspense fallback={<div className="picture flat">{fallback}</div>}>
-        <Picture3D tool={tool} spec={spec} hue={hue} caption={caption} empty={fallback} onFail={() => setFailed(true)} />
+        <Picture3D key={lite ? "lite" : "full"} tool={tool} spec={spec} hue={hue} caption={caption} empty={fallback} onFail={() => setFailed(true)} />
       </Suspense>
       {fold && <button type="button" className="picture-fold shut" onClick={() => toggle(false)}>Hide 3D view</button>}
     </>

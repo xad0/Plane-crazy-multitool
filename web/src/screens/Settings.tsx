@@ -5,6 +5,7 @@ import { Button, Field, SectionTitle, Toggle } from "../components/ui";
 import { SHORTCUTS } from "../lib/keys";
 import { TOOLS } from "../lib/tools";
 import { isNative, useShell, webViewVersion } from "../lib/layout";
+import { isLite, PERFORMANCES } from "../lib/perf";
 import { APP_VERSION, checkForUpdate, describeUpdate, installUpdate, useUpdate } from "../lib/update";
 
 const columns: Array<[string, string]> = [["teeth", "Teeth"], ["full", "Full angle"], ["half", "Half angle"], ["offset", "Offset"], ["value", "Compressor value"], ["compressors", "Compressors"]];
@@ -60,6 +61,11 @@ export function Settings() {
               {UI_SCALES.map(n => <Button key={n} solid hue={2} selected={settings.uiScale === n} onClick={() => setSettings({ uiScale: n })}>{n}%</Button>)}
             </div>
             <p className="hint">Makes buttons, numbers and text smaller or bigger together. 100% suits most phones.</p>
+            <SectionTitle hue={3}>PERFORMANCE</SectionTitle>
+            <div className="segmented">
+              {PERFORMANCES.map(o => <Button key={o} solid hue={3} className="caps" selected={settings.performance === o} onClick={() => setSettings({ performance: o })}>{o}</Button>)}
+            </div>
+            <p className="hint">Lite is for older or slower phones: 3D pictures stay still until you touch them and sit behind a button, and animations are off. Auto picks Lite when the phone looks slow{settings.performance === "auto" ? ` (using ${isLite("auto", true) ? "Lite" : "Full"} here)` : ""}.</p>
             <SectionTitle>TOUCH</SectionTitle>
             <Toggle on={settings.haptics} onChange={haptics => setSettings({ haptics })} name="Vibrate briefly when a value is copied" />
             <Toggle on={settings.keepAwake} onChange={keepAwake => setSettings({ keepAwake })} name="Keep the screen on while the app is open" />

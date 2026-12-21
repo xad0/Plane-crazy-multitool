@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AmbientLight, ColorManagement, DirectionalLight, LinearSRGBColorSpace, OrthographicCamera, Scene, WebGLRenderer } from "three";
 import { clearLock, setLock, useApp, type Pose } from "../lib/store";
+import { isLite } from "../lib/perf";
 import type { ToolId } from "../lib/tools";
 import { Button, tint } from "../components/ui";
 import { buildPicture, Kit, Palette, type Built, type Colours, type PictureSpec, type Vec } from "./scenes";
@@ -46,18 +47,21 @@ export default function Picture3D({ tool, spec, hue, caption, empty, onFail }: P
   const [orbit, setOrbit] = useState(false);
   // Everything the draw loop reads, so it never has to be rebuilt.
   const view = useRef({ yaw: home(tool)[0], pitch: home(tool)[1], zoom: 1, scale: 0.75, turn: READY_TURN * speed(tool), hover: false, pressed: false, over: false });
-  const latest = useRef({ tool, lock, spin: settings.spin[tool] !== false, motion: settings.motion });
-  latest.current = { tool, lock, spin: settings.spin[tool] !== false, motion: settings.motion };
+  const touchScreen = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  // Lite keeps pictures still until touched, draws without edge smoothing at one pixel per dot, and so spares a slow phone.
+  const lite = isLite(settings.performance, touchScreen);
+  const latest = useRef({ tool, lock, spin: settings.spin[tool] !== false && !lite, motion: settings.motion });
+  latest.current = { tool, lock, spin: settings.spin[tool] !== false && !lite, motion: settings.motion };
 
   // Mount: renderer, camera, lights, loop and pointer handling.
   useEffect(() => {
     const box = canvasBox.current!, hostEl = host.current!;
     let renderer: WebGLRenderer;
     try {
-      renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
+      renderer = new WebGLRenderer({ antialias: !lite, alpha: true, powerPreference: "low-power" });
     } catch { onFail(); return; }
     renderer.outputColorSpace = LinearSRGBColorSpace;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.matchMedia?.("(pointer: coarse)").matches ? 1.5 : 2));  // a phone screen gains little from more
+    renderer.setPixelRatio(lite ? 1 : Math.min(window.devicePixelRatio || 1, touchScreen ? 1.5 : 2));  // a phone screen gains little from more
     renderer.domElement.className = "gl";
     box.appendChild(renderer.domElement);
 
@@ -99,7 +103,16 @@ export default function Picture3D({ tool, spec, hue, caption, empty, onFail }: P
       renderer.render(scene, camera);
       return spinning || settling;
     };
-    const tick = (now: number) => { raf = 0; if (!disposed && draw(now)) raf = requestAnimationFrame(tick); };
+    // A touch screen spins at about 30 frames a second, which looks the same and costs half; a finger on the picture gets every frame.
+    const gap = touchScreen ? 28 : 0;
+    let lastDraw = 0;
+    const tick = (now: number) => {
+      raf = 0;
+      if (disposed) return;
+      if (gap && !view.current.pressed && now - lastDraw < gap) { raf = requestAnimationFrame(tick); return; }
+      lastDraw = now;
+      if (draw(now)) raf = requestAnimationFrame(tick);
+    };
     const kick = () => { if (!raf && !disposed) raf = requestAnimationFrame(tick); };
 
     engine.current = {
@@ -222,7 +235,7 @@ export default function Picture3D({ tool, spec, hue, caption, empty, onFail }: P
   useEffect(() => { engine.current?.setColours(readColours(hue)); }, [settings.theme, settings.accent, hue]);
   useEffect(() => { engine.current?.kick(); }, [lock, settings.spin, settings.motion]);
 
-  const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  const touch = touchScreen;
   const text = caption || (lock ? "Locked" : touch ? (orbit ? "Drag any way · pinch to zoom · double-tap resets" : "Drag sideways to turn · tap Orbit to tilt") : tool === "gear" ? "Hover to enlarge · drag to orbit" : "Drag to turn · scroll to zoom · double-click resets");
   return (
     <div ref={host} className={`picture${orbit ? " orbit" : ""}`} style={tint(hue)}>
