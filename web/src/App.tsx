@@ -12,6 +12,7 @@ import { useKeepAwake } from "./lib/touch";
 import { canUpdate, checkForUpdate } from "./lib/update";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { applyTheme } from "./lib/theme";
+import { applyPerformance, isLite } from "./lib/perf";
 import { Builds } from "./screens/Builds";
 import { Home } from "./screens/Home";
 import { Settings } from "./screens/Settings";
@@ -66,7 +67,9 @@ export function App() {
   useBackToHome(app.screen, app.solo, app.editing);
 
   // Layout effect so the CSS variables are set before any canvas reads them.
-  useLayoutEffect(() => applyTheme(app.settings.theme, app.settings.accent, app.settings.motion), [app.settings.theme, app.settings.accent, app.settings.motion]);
+  const lite = isLite(app.settings.performance, shell.phone);
+  useLayoutEffect(() => applyPerformance(lite), [lite]);
+  useLayoutEffect(() => applyTheme(app.settings.theme, app.settings.accent, app.settings.motion && !lite), [app.settings.theme, app.settings.accent, app.settings.motion, lite]);
   useEffect(() => { void lockScreen(app.settings.orientation); }, [app.settings.orientation]);
   useKeepAwake(app.settings.keepAwake);
   useEffect(() => { if (canUpdate() && app.settings.updateCheck) void checkForUpdate(); }, [app.settings.updateCheck]);

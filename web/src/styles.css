@@ -426,3 +426,8 @@ body { overscroll-behavior: none; }
   .app.phone.portrait .tool-body.split { align-items: start; }
   .app.phone.portrait .tool-body.split > .pane.drawing { align-self: start; position: sticky; top: 0; height: min(560px, 62vh); }
 }
+
+/* Lite: no gradients, shadows or glows, which cost a slow phone a repaint each. Animations are switched off with data-motion. */
+:root[data-lite] .app { background: var(--bg); }
+:root[data-lite] .app.phone .status, :root[data-lite] .tile.lifted { box-shadow: none; }
+:root[data-lite] .field input:focus, :root[data-lite] .searchbar input:focus { box-shadow: none; }
