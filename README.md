@@ -22,7 +22,7 @@ PC Multitool has four ways to use it. They share the same purpose, but have sepa
 
 | Edition | Platforms | Best for | Get it |
 |---|---|---|---|
-| **Desktop (v4.x)** | Linux x86-64, Windows x86-64 | Main native app, graphical tools, 3D previews and dyno | [Latest desktop release](https://github.com/xad0/Plane-crazy-multitool/releases/latest) |
+| **Desktop (native app)** | Linux x86-64, Windows x86-64 | Main native app, graphical tools, 3D previews and dyno | [Latest desktop release](https://github.com/xad0/Plane-crazy-multitool/releases/latest) |
 | **Terminal (v3.x, legacy)** | Linux, Windows, macOS | Keyboard-driven terminal interface | [Legacy downloads in the latest desktop release](https://github.com/xad0/Plane-crazy-multitool/releases/latest) · [Guide](legacy/README.md) |
 | **Web** | Any modern browser | Quick calculations without installing anything | [Open the latest web app](https://xad0.github.io/Plane-crazy-multitool/) |
 | **Android** | Android 8+ | The web app as an installable phone app, portrait and landscape | [Android releases](https://github.com/xad0/Plane-crazy-multitool/releases?q=android) · [Guide](mobile/README.md) |
@@ -64,7 +64,7 @@ The Rust + Slint desktop app includes:
 
 **Windows (x86-64):** download the `windows-x86_64.zip` archive from the [latest desktop release](https://github.com/xad0/Plane-crazy-multitool/releases/latest), extract it, then run `pc-multitool-desktop.exe`. The executable is not code-signed, so Windows SmartScreen may show a warning.
 
-There is currently no v4 desktop build for macOS. Use the terminal edition or the web app on macOS.
+There is currently no desktop build for macOS. Use the terminal edition or the web app on macOS.
 
 ## Terminal edition
 
@@ -73,7 +73,7 @@ The original Go terminal interface is kept under `legacy/` and its v3 release bu
 - Download the platform package from the **Legacy terminal downloads** section of the [latest desktop release](https://github.com/xad0/Plane-crazy-multitool/releases/latest). These are the unchanged v3.0.0 builds.
 - Read the [terminal edition guide](legacy/README.md) for installation, updates and controls.
 
-Do not use the v4 desktop release executable for the terminal app; they are separate programs.
+Do not use the desktop release executable for the terminal app; they are separate programs.
 
 ## Web app
 
